@@ -25,7 +25,7 @@ class WeekTest(unittest.TestCase):
 
     def test_crowded_day(self) -> None:
         found = week.rows([{"in": 0, "title": str(i)} for i in range(6)], TODAY, 10)
-        self.assertEqual(found[-1]["title"], "+4 more")
+        self.assertEqual(found[-1]["title"], "+3 more this week")
 
 
 if __name__ == "__main__":

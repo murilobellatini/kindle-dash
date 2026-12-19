@@ -77,6 +77,8 @@ def kind(code: int, day: bool = True) -> str:
     """Group a WMO weather code into one icon name."""
     if code <= 1:
         return "sun" if day else "moon"
+    if code == 2:
+        return "partly" if day else "cloud"
     if code <= 48:
         return "cloud"
     if code in (71, 73, 75, 77, 85, 86):

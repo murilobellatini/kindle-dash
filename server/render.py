@@ -19,8 +19,11 @@ ICONS = {
     "cloud": CLOUD,
     "moon": '<path d="M62 16a36 36 0 1 0 22 52 30 30 0 0 1-22-52z"/>',
     "rain": CLOUD + '<path d="M36 82l-4 10M52 82l-4 10M68 82l-4 10"/>',
-    "snow": CLOUD + '<path d="M34 86h.1M50 92h.1M66 86h.1"/>',
+    "snow": CLOUD + '<path d="M36 82v16M29 86l14 8M43 86l-14 8M66 82v16M59 86l14 8M73 86l-14 8"/>',
+    "partly": '<circle cx="66" cy="30" r="13"/><path d="M66 6v5M90 30h-5M83 13l-4 4M49 13l4 4"/>'
+              '<path fill="#fff" d="M20 82h44a15 15 0 0 0 2-30 22 22 0 0 0-42-3 17 17 0 0 0-4 33z"/>',
     "coat": '<path d="M36 14L16 28l-6 34 14 3 4-20v41h44V45l4 20 14-3-6-34-20-14-14 14zM50 28v58"/>',
+    "tshirt": '<path d="M36 14L12 28l8 20 10-4v42h40V44l10 4 8-20-24-14c-2 16-26 16-28 0z"/>',
     "umbrella": '<path d="M12 50a38 36 0 0 1 76 0zM50 50v30a8 8 0 0 1-16 0M50 8v6"/>',
 }
 
@@ -36,7 +39,7 @@ def page(city: str, forecast: weather.Forecast, events: list[dict], now: dt.date
     """Fill the template."""
     groceries = groceries or []
     wet = forecast.rain_chance >= weather.RAIN_LIMIT
-    advice = weather.clothing(forecast.feels_low) + (" · umbrella" if wet else " · no umbrella")
+    advice = weather.clothing(forecast.feels_low) + (" · no umbrella" if not wet else " · boots" if forecast.wet_kind == "snow" else " · umbrella")
     since = weather.millimetres(forecast.amount) + (f" from {forecast.rain_from}" if wet else " in 12 hours")
     days = "".join(f"<div><b>{name}</b>{icon(image, 80)}<span>{round(high)}° <i>{round(low)}°</i></span>"
                    f"<small>{chance}% · {weather.millimetres(mm)}</small></div>"
@@ -52,7 +55,8 @@ def page(city: str, forecast: weather.Forecast, events: list[dict], now: dt.date
         "city": html.escape(city), "date": now.strftime("%A, %-d %B"),
         "icon": icon(weather.kind(forecast.code, now.hour in range(8, 17)), 180),
         "now": round(forecast.now), "feels": round(forecast.feels),
-        "advice": advice, "coat": icon("umbrella" if wet else "coat", 80), "days": days,
+        "advice": advice, "coat": icon("tshirt" if forecast.feels_low >= 18 else "coat", 80)
+        + (icon("umbrella", 80) if wet and forecast.wet_kind == "rain" else ""), "days": days,
         "chance": forecast.rain_chance, "kind": forecast.wet_kind, "since": since,
         "events": rows, "groceries": buy, "updated": now.strftime("%H:%M"),
         "source": html.escape(f" · {calendar}" if calendar else ""),
