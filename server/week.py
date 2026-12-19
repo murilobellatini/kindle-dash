@@ -26,12 +26,17 @@ def rows(events: list[dict], today: dt.date, room: int) -> list[dict]:
         for row in block:
             row["soon"] = (day - today).days < 2
         spare = room - used - (1 if total - shown > len(block) else 0)
-        if len(block) + 1 > spare:
-            break
+        full = len(block) + 1 <= spare
+        if not full:
+            block = block[:max(spare - 2, 0)]  # keep a line for the heading and the total
+            if not block:
+                break
         block[0].update(day=label(day, today), first=True)
         out += block
         used += len(block) + 1
-        shown += min(len(found), PER_DAY)
+        if not full:
+            break
+        shown += len(block)
     if total > shown:
         out.append({"day": "", "title": f"+{total - shown} more this week", "time": "", "first": True})
     return out

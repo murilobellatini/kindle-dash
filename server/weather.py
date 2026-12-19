@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 API = "https://api.open-meteo.com/v1/forecast"
 RAIN_LIMIT = 40  # percent chance from which an umbrella is advised
+WINDY = 25  # km/h from which wind is worth covering up for
 
 
 @dataclass(frozen=True)
@@ -22,6 +23,7 @@ class Forecast:
     amount: float  # millimetres of precipitation in the next 12 hours
     wet_kind: str  # "rain" or "snow"
     days: list[tuple[str, str, float, float, int, float]]  # name, icon, high, low, chance, mm
+    wind: float = 0  # strongest wind in the next 12 hours, km/h
 
 
 def fetch(lat: float, lon: float) -> Forecast:
@@ -31,7 +33,7 @@ def fetch(lat: float, lon: float) -> Forecast:
         "models": "icon_seamless",  # German Weather Service (DWD)
         "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum",
         "current": "temperature_2m,apparent_temperature,weather_code",
-        "hourly": "temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,is_day",
+        "hourly": "temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,is_day,wind_speed_10m",
     })
     with urllib.request.urlopen(f"{API}?{query}", timeout=20) as reply:
         return parse(json.load(reply))
@@ -50,6 +52,7 @@ def parse(data: dict) -> Forecast:
         rain_from=next((hours["time"][start + i][11:16]
                         for i, chance in enumerate(rain) if chance >= RAIN_LIMIT), ""),
         amount=sum(hours["precipitation"][span]),
+        wind=max(hours["wind_speed_10m"][span]),
         wet_kind="snow" if any(kind(code) == "snow" for code in codes) else "rain",
         days=[(dt.date.fromisoformat(daily["time"][i]).strftime("%a"), kind(daily["weather_code"][i]),
                daily["temperature_2m_max"][i], daily["temperature_2m_min"][i],
@@ -58,8 +61,8 @@ def parse(data: dict) -> Forecast:
 
 
 def millimetres(amount: float) -> str:
-    """Short form: whole numbers from 1 mm, one decimal below."""
-    return f"{amount:.0f} mm" if amount >= 1 or amount == 0 else f"{amount:.1f} mm"
+    """Whole millimetres; a trace shows as below one."""
+    return "<1 mm" if 0 < amount < 0.5 else f"{amount:.0f} mm"
 
 
 def clothing(feels_low: float) -> str:
@@ -71,6 +74,23 @@ def clothing(feels_low: float) -> str:
     if feels_low < 18:
         return "Sweater"
     return "T-shirt"
+
+
+def gear(forecast: Forecast) -> list[tuple[str, str]]:
+    """What to put on or take, as (icon, word) pairs."""
+    cold, windy = forecast.feels_low, forecast.wind >= WINDY
+    wet = forecast.rain_chance >= RAIN_LIMIT
+    top = clothing(cold)
+    out = [("tshirt" if top == "T-shirt" else "coat", top)]
+    if cold < 3 or (windy and cold < 10):
+        out.append(("hat", "Hat"))  # covers the ears
+    if cold < 5 or (windy and cold < 10):
+        out.append(("scarf", "Scarf"))
+    if cold < 0:
+        out.append(("gloves", "Gloves"))
+    if wet:
+        out.append(("boots", "Boots") if forecast.wet_kind == "snow" else ("umbrella", "Umbrella"))
+    return out
 
 
 def kind(code: int, day: bool = True) -> str:
