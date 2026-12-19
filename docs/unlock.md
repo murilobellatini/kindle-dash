@@ -23,9 +23,8 @@ If anything differs: stop, do not reset or update the Kindle.
 1. Delete any `update*.bin` or `update.bin.tmp.partial`.
 2. Keep the filler files on the Kindle for good: a second block against updates.
 3. Screen app: unpack `kindle-dash-*.tgz` to `dashboard/`, copy `kindle/start-wall-screen.sh` to `documents/`.
-4. First start with `DEBUG=true` in `local/env.sh`, so the Kindle cannot fall asleep for good.
-5. After one good update, set `DEBUG=false` and start the app again, or it never sleeps.
-6. If the start item does not show in the library, install KUAL. SSH is not needed.
+4. The app stays awake until one update worked, and suspends only with a confirmed wake timer.
+5. If the start item does not show in the library, install KUAL. SSH is not needed.
 
 ## Still to adapt on the device
 - kindle-dash was tested on a Kindle 4: screen stop/start and wake timer lines in `dash.sh` may need changes.
