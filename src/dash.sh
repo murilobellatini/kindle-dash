@@ -16,6 +16,7 @@ LOW_BATTERY_REPORTING=${LOW_BATTERY_REPORTING:-false}
 LOW_BATTERY_THRESHOLD_PERCENT=${LOW_BATTERY_THRESHOLD_PERCENT:-10}
 
 num_refresh=0
+updated=false
 
 init() {
   if [ -z "$TIMEZONE" ] || [ -z "$REFRESH_SCHEDULE" ]; then
@@ -69,6 +70,7 @@ refresh_dashboard() {
   fi
 
   num_refresh=$((num_refresh + 1))
+  updated=true
 }
 
 log_battery_stats() {
@@ -83,15 +85,29 @@ log_battery_stats() {
   fi
 }
 
+# Set a wake timer and read it back; false if no timer could be confirmed
+set_alarm() {
+  if [ -w "$RTC" ]; then
+    [ "$(cat "$RTC")" -eq 0 ] && echo -n "$1" >"$RTC"
+    [ "$(cat "$RTC")" -ne 0 ] && return 0
+  fi
+  for alarm in /sys/class/rtc/rtc*/wakealarm; do
+    [ -w "$alarm" ] || continue
+    echo 0 >"$alarm"
+    echo "+$1" >"$alarm"
+    [ -n "$(cat "$alarm")" ] && return 0
+  done
+  return 1
+}
+
+# Stay awake until one update worked, then suspend; never suspend without a timer
 rtc_sleep() {
   duration=$1
 
-  if [ "$DEBUG" = true ]; then
-    sleep "$duration"
-  else
-    # shellcheck disable=SC2039
-    [ "$(cat "$RTC")" -eq 0 ] && echo -n "$duration" >"$RTC"
+  if [ "$DEBUG" != true ] && [ "$updated" = true ] && set_alarm "$duration"; then
     echo "mem" >/sys/power/state
+  else
+    sleep "$duration"
   fi
 }
 
@@ -101,7 +117,7 @@ main_loop() {
 
     next_wakeup_secs=$("$DIR/next-wakeup" --schedule="$REFRESH_SCHEDULE" --timezone="$TIMEZONE")
 
-    if [ "$next_wakeup_secs" -gt "$SLEEP_SCREEN_INTERVAL" ]; then
+    if [ "$next_wakeup_secs" -gt "$SLEEP_SCREEN_INTERVAL" ] && [ "$updated" = true ]; then
       action="sleep"
       prepare_sleep
     else
