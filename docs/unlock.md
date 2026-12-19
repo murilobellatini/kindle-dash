@@ -5,6 +5,7 @@ Have the unlock files and a backup of the Kindle's files ready on the computer.
 Allow one hour. Nothing here has been tried on this Kindle yet.
 
 ## Before
+0. Reserve the computer's address in the router: the Kindle needs it.
 1. Kindle charged. Keep airplane mode on.
 2. Block updates: follow https://kindlemodding.org/jailbreaking/prevent-auto-update/ (filler files, done from the Pi).
 
@@ -20,15 +21,16 @@ If anything differs: stop, do not reset or update the Kindle.
 
 ## After (over USB)
 1. Delete any `update*.bin` or `update.bin.tmp.partial`.
-2. Confirm updates are blocked (see Sanctuary page and https://kindlemodding.org/jailbreaking/prevent-auto-update/). Only then delete the filler files.
+2. Keep the filler files on the Kindle for good: a second block against updates.
 3. Screen app: unpack `kindle-dash-*.tgz` to `dashboard/`, copy `kindle/start-wall-screen.sh` to `documents/`.
 4. First start with `DEBUG=true` in `local/env.sh`, so the Kindle cannot fall asleep for good.
-5. If the start item does not show in the library, install KUAL. SSH is not needed.
+5. After one good update, set `DEBUG=false` and start the app again, or it never sleeps.
+6. If the start item does not show in the library, install KUAL. SSH is not needed.
 
 ## Still to adapt on the device
 - kindle-dash was tested on a Kindle 4: screen stop/start and wake timer lines in `dash.sh` may need changes.
 - `local/fetch-dashboard.sh` needs the address of the picture on the Pi (not set up yet).
-- `local/env.sh`: timezone Europe/Berlin, hourly schedule.
+- `local/env.sh`: timezone your timezone, hourly schedule.
 
 ## Going back
 Hold power 40 seconds to leave the wall screen. Removing the unlock: re-enable updates, install official

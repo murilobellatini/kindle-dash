@@ -7,7 +7,7 @@ sequenceDiagram
     participant Pi
     participant Sources as Weather, calendar, groceries
     Kindle->>Pi: wake, GET /<secret>/dash.png (home Wi-Fi)
-    Pi->>Sources: fetch if the picture is older than 10 min
+    Pi->>Sources: on a timer: fetch and draw
     Sources-->>Pi: data, or an error
     Pi-->>Kindle: grayscale PNG 1072x1448
     Kindle->>Kindle: draw, set wake timer, sleep
@@ -23,7 +23,7 @@ sequenceDiagram
 
 | Key | Example | Meaning |
 |---|---|---|
-| city, lat, lon, timezone | Berlin | place shown and forecast |
+| city, lat, lon, timezone | Home town | place shown and forecast |
 | calendar_name, calendar_url | Home, secret iCal address | one calendar only |
 | todoist_token, todoist_project | (secret), Groceries | grocery list |
 | address, port | 192.168.x.y, 3987 | home network only |
@@ -44,8 +44,8 @@ The token file stays separate. Clothing thresholds stay in code, with tests.
 | 9 | Given the screen app is running, then `dashboard/logs/dash.log` shows 18 of 18 updates (06:00 to 23:00) for two days. | manual, log |
 | 10 | Given a restart (power button, 40 s), then the normal Kindle is back. | manual |
 | 11 | Given 3 days running, then measured battery use projects to at least 7 days, else change the schedule or keep it plugged in. | manual |
-| 13 | Given the wake timer cannot be set and read back, then the app never suspends the Kindle (it waits awake and logs why). | shell test with a fake path |
 | 12 | Given the repo before upload, then no name, address, email, calendar entry or serial is in files or history. | scan script |
+| 13 | Given the wake timer cannot be set and read back, then the app never suspends the Kindle (it waits awake and logs why). | shell test with a fake path |
 
 ## Releases
 1. **R1 Real data** (no Kindle needed): config file (also city and calendar name, nothing hard-coded), iCal reader (library `recurring-ical-events`), Todoist reader, stale and error handling, drawing by timer. Remove the chart option and the quiet-day layout. AC 1-7.
@@ -60,7 +60,7 @@ Later, if wanted: a pause switch (unplugging works for now).
 
 ## Unlock (R2)
 Method: [Sanctuary](https://kindlemodding.org/jailbreaking/Sanctuary/), for firmware 5.18.1.1.1. Steps in [unlock.md](unlock.md). Re-read the page on the day.
-- **Updates stay blocked**: Sanctuary says it blocks them itself. Confirm that on the device before removing the filler file, because the screen uses Wi-Fi every hour.
+- **Updates stay blocked**: Sanctuary says it blocks them itself. There is no check we trust, so the filler file stays on the Kindle for good as a second block.
 - **Gate before**: files backed up, updates blocked ([method](https://kindlemodding.org/jailbreaking/prevent-auto-update/): delete `update*.bin`, leave 50-90 MB free with a filler file), an hour free.
 - **Stop rule**: anything differs from the guide: stop. No reset, no update.
 - **Undo** ([source](https://kindlemodding.org/jailbreaking/faq/unjailbreaking.html)): re-enable updates, install official firmware of the same or newer version, factory reset (erases the Kindle).
