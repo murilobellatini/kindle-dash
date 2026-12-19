@@ -1,3 +1,5 @@
 /dist
 /kindle-dash-*.tgz
 /tmp
+__pycache__/
+dash.png

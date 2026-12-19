@@ -1,0 +1,6 @@
+[
+ {"day": "Mon", "time": "18:30", "title": "Dinner with friends"},
+ {"day": "Wed", "time": "09:00", "title": "Dentist"},
+ {"day": "Fri", "title": "Pay rent"},
+ {"day": "Sat", "time": "11:00", "title": "Farmers market"}
+]

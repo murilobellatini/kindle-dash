@@ -1,0 +1,80 @@
+"""Draw the wall screen as a grayscale PNG sized for a Kindle Paperwhite."""
+import argparse
+import datetime as dt
+import html
+import json
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+import weather
+
+SIZE = {"width": 1072, "height": 1448}
+HERE = Path(__file__).parent
+CLOUD = '<path d="M28 74h46a17 17 0 0 0 2-34 24 24 0 0 0-46-4 19 19 0 0 0-2 38z"/>'
+ICONS = {
+    "sun": '<circle cx="50" cy="50" r="18"/><path d="M50 12v10M50 78v10M12 50h10M78 50h10'
+           'M23 23l7 7M70 70l7 7M77 23l-7 7M30 70l-7 7"/>',
+    "cloud": CLOUD,
+    "moon": '<path d="M62 16a36 36 0 1 0 22 52 30 30 0 0 1-22-52z"/>',
+    "rain": CLOUD + '<path d="M36 82l-4 10M52 82l-4 10M68 82l-4 10"/>',
+    "snow": CLOUD + '<path d="M34 86h.1M50 92h.1M66 86h.1"/>',
+    "coat": '<path d="M36 14L16 28l-6 34 14 3 4-20v41h44V45l4 20 14-3-6-34-20-14-14 14zM50 28v58"/>',
+    "umbrella": '<path d="M12 50a38 36 0 0 1 76 0zM50 50v30a8 8 0 0 1-16 0M50 8v6"/>',
+}
+
+
+def icon(name: str, size: int) -> str:
+    """One line icon as inline SVG."""
+    return (f'<svg width="{size}" height="{size}" viewBox="0 0 100 100" fill="none" stroke="#000" '
+            f'stroke-width="5" stroke-linecap="round" stroke-linejoin="round">{ICONS[name]}</svg>')
+
+
+def page(city: str, forecast: weather.Forecast, events: list[dict], now: dt.datetime) -> str:
+    """Fill the template."""
+    slots = "".join(f"<div><b>{t}</b>{icon(c, 84)}<span>{round(v)}°</span></div>"
+                    for t, v, c in forecast.slots[:4])
+    rows = "".join(f"<li><b>{html.escape(e['day'])}</b><span>{html.escape(e['title'])}</span>"
+                   f"<i>{html.escape(e.get('time', ''))}</i></li>" for e in events[:4])
+    values = {
+        "city": html.escape(city), "date": now.strftime("%A, %-d %B"),
+        "icon": icon(weather.kind(forecast.code, now.hour in range(8, 17)), 250), "now": round(forecast.now),
+        "feels": round(forecast.feels), "low": round(forecast.low), "high": round(forecast.high),
+        "coat": icon("coat", 92), "wear": weather.clothing(forecast.feels_low),
+        "umb": icon("umbrella", 92), "rain": weather.umbrella(forecast.rain_chance),
+        "chance": forecast.rain_chance, "slots": slots, "events": rows,
+        "updated": now.strftime("%H:%M"),
+    }
+    text = (HERE / "screen.html").read_text()
+    for key, value in values.items():
+        text = text.replace("{{" + key + "}}", str(value))
+    return text
+
+
+def shoot(markup: str, out: Path) -> None:
+    """Screenshot the page at Kindle size."""
+    with sync_playwright() as play:
+        browser = play.chromium.launch()
+        tab = browser.new_page(viewport=SIZE)
+        tab.set_content(markup)
+        tab.add_style_tag(content="html{filter:grayscale(1)}")
+        tab.screenshot(path=str(out))
+        browser.close()
+
+
+def main() -> None:
+    """Command line entry."""
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument("--city", default="Munich")
+    args.add_argument("--lat", type=float, default=48.137)
+    args.add_argument("--lon", type=float, default=11.575)
+    args.add_argument("--events", type=Path, default=HERE / "events.sample.json")
+    args.add_argument("--out", type=Path, default=Path("dash.png"))
+    opts = args.parse_args()
+    events = json.loads(opts.events.read_text())
+    markup = page(opts.city, weather.fetch(opts.lat, opts.lon), events, dt.datetime.now())
+    shoot(markup, opts.out)
+
+
+if __name__ == "__main__":
+    main()
