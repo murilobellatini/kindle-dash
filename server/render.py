@@ -5,6 +5,7 @@ import html
 import json
 from pathlib import Path
 
+from PIL import Image
 from playwright.sync_api import sync_playwright
 
 import chart
@@ -92,6 +93,7 @@ def shoot(markup: str, out: Path) -> None:
         tab.add_style_tag(content="html{filter:grayscale(1)}")
         tab.screenshot(path=str(out))
         browser.close()
+    Image.open(out).convert("L").save(out)  # the Kindle wants grayscale without alpha
 
 
 def main() -> None:
