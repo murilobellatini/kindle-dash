@@ -19,14 +19,15 @@ header b{font-size:52px}
 .days span{font-size:38px}
 .days i{font-style:normal;color:#666}
 .days small{font-size:28px;color:#444}
-h2{font-size:28px;letter-spacing:4px;text-transform:uppercase;font-weight:400;color:#444;
- border-top:2px solid #000;margin-top:22px;padding:24px 0 8px}
+.lists{display:flex;gap:40px;margin-top:44px;border-top:4px solid #000;padding-top:22px}
+.week{width:588px}
+.buy{flex:1;min-width:0;border-left:2px solid #000;padding-left:36px}
+h2{font-size:28px;letter-spacing:4px;text-transform:uppercase;white-space:nowrap;padding-bottom:6px}
 ul{list-style:none}
-li{display:flex;align-items:baseline;height:56px;font-size:36px;line-height:56px}
-li.first{margin-top:20px}
-li b{width:220px;flex:none}
-li:not(.soon) b{font-weight:400}
-li i{font-style:normal;width:130px;flex:none;color:#555}
+.buy ul{margin-top:18px}
+li{display:flex;height:48px;line-height:48px;font-size:34px}
+li.day{font-weight:700;margin-top:18px}
+li i{font-style:normal;flex:none;color:#555;padding-left:18px}
 li span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 footer{margin-top:auto;padding-top:16px;text-align:right;font-size:26px;color:#444}
 </style>
@@ -36,6 +37,8 @@ footer{margin-top:auto;padding-top:16px;text-align:right;font-size:26px;color:#4
 <div class="sky">{{icon}}<b>{{chance}}% {{kind}}</b><span>{{since}}</span></div></section>
 <section class="advice">{{coat}}{{advice}}</section>
 <section class="days">{{days}}</section>
-<h2>This week{{source}}</h2>
-<ul>{{events}}</ul>
+<section class="lists">
+<div class="week"><h2>This week{{source}}</h2><ul>{{events}}</ul></div>
+<div class="buy"><h2>To buy</h2><ul>{{groceries}}</ul></div>
+</section>
 <footer>Updated {{updated}}</footer>

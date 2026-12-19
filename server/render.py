@@ -32,26 +32,29 @@ def icon(name: str, size: int) -> str:
 
 
 def page(city: str, forecast: weather.Forecast, events: list[dict], now: dt.datetime,
-         calendar: str = "") -> str:
+         calendar: str = "", groceries: list[str] | None = None) -> str:
     """Fill the template."""
+    groceries = groceries or []
     wet = forecast.rain_chance >= weather.RAIN_LIMIT
     advice = weather.clothing(forecast.feels_low) + (" · umbrella" if wet else " · no umbrella")
     since = weather.millimetres(forecast.amount) + (f" from {forecast.rain_from}" if wet else " in 12 hours")
     days = "".join(f"<div><b>{name}</b>{icon(image, 80)}<span>{round(high)}° <i>{round(low)}°</i></span>"
                    f"<small>{chance}% · {weather.millimetres(mm)}</small></div>"
                    for name, image, high, low, chance, mm in forecast.days)
-    found = week.rows(events, now.date(), room=7)
+    found = week.rows(events, now.date(), room=10)
     rows = "".join(
-        f'<li class="{"first " if e.get("first") else ""}{"soon" if e.get("soon") else ""}">'
-        f"<b>{e['day']}</b><i>{html.escape(e['time'])}</i><span>{html.escape(e['title'])}</span></li>"
+        (f'<li class="day">{e["day"]}</li>' if e["day"] else "")
+        + f'<li><span>{html.escape(e["title"])}</span><i>{html.escape(e["time"])}</i></li>'
         for e in found) or "<li>Nothing planned</li>"
+    shown = groceries if len(groceries) <= 8 else groceries[:7] + [f"+{len(groceries) - 7} more"]
+    buy = "".join(f"<li><span>{html.escape(item)}</span></li>" for item in shown) or "<li>Nothing to buy</li>"
     values = {
         "city": html.escape(city), "date": now.strftime("%A, %-d %B"),
         "icon": icon(weather.kind(forecast.code, now.hour in range(8, 17)), 180),
         "now": round(forecast.now), "feels": round(forecast.feels),
         "advice": advice, "coat": icon("umbrella" if wet else "coat", 80), "days": days,
         "chance": forecast.rain_chance, "kind": forecast.wet_kind, "since": since,
-        "events": rows, "updated": now.strftime("%H:%M"),
+        "events": rows, "groceries": buy, "updated": now.strftime("%H:%M"),
         "source": html.escape(f" · {calendar}" if calendar else ""),
     }
     text = (HERE / "screen.html").read_text()
@@ -78,11 +81,13 @@ def main() -> None:
     args.add_argument("--lat", type=float, default=48.137)
     args.add_argument("--lon", type=float, default=11.575)
     args.add_argument("--events", type=Path, default=HERE / "events.sample.json")
+    args.add_argument("--groceries", type=Path, default=HERE / "groceries.sample.json")
     args.add_argument("--calendar", default="", help="calendar name shown above the week")
     args.add_argument("--out", type=Path, default=Path("dash.png"))
     opts = args.parse_args()
     events = json.loads(opts.events.read_text())
-    markup = page(opts.city, weather.fetch(opts.lat, opts.lon), events, dt.datetime.now(), opts.calendar)
+    markup = page(opts.city, weather.fetch(opts.lat, opts.lon), events, dt.datetime.now(), opts.calendar,
+                  json.loads(opts.groceries.read_text()))
     shoot(markup, opts.out)
 
 

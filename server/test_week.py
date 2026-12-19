@@ -20,7 +20,7 @@ class WeekTest(unittest.TestCase):
     def test_never_exceeds_room_and_counts_the_hidden(self) -> None:
         events = [{"in": i % 7, "title": str(i)} for i in range(30)]
         found = week.rows(events, TODAY, 9)
-        self.assertLessEqual(len(found), 9)
+        self.assertLessEqual(len(found) + sum(bool(r["day"]) for r in found), 9)
         self.assertTrue(found[-1]["title"].endswith("more this week"))
 
     def test_crowded_day(self) -> None:
