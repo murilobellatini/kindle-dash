@@ -23,6 +23,11 @@ class WeekTest(unittest.TestCase):
         self.assertLessEqual(len(found), 9)
         self.assertTrue(found[-1]["title"].endswith("more this week"))
 
+    def test_long_near_title_takes_two_lines(self) -> None:
+        events = [{"in": 0, "title": "x" * 40}, {"in": 1, "title": "y"}, {"in": 2, "title": "z"}]
+        found = week.rows(events, TODAY, 3)
+        self.assertEqual([r["title"][0] for r in found], ["x", "+"])
+
     def test_crowded_day(self) -> None:
         found = week.rows([{"in": 0, "title": str(i)} for i in range(6)], TODAY, 10)
         self.assertEqual(found[-1]["title"], "+3 more")

@@ -39,7 +39,7 @@ def page(city: str, forecast: weather.Forecast, events: list[dict], now: dt.date
     lines = [(icon("coat", 92), advice if wet else f"{advice} · no umbrella")]
     if wet:
         lines.append((icon("umbrella", 92), f"Umbrella · rain from {forecast.rain_from}"))
-    found = week.rows(events, now.date(), room=9 if wet else 11)
+    found = week.rows(events, now.date(), room=7 if wet else 9)
     rows = "".join(
         f'<li class="{"first " if e.get("first") else ""}{"soon" if e.get("soon") else ""}">'
         f"<b>{e['day']}</b><span>{html.escape(e['title'])}</span><i>{html.escape(e['time'])}</i></li>"

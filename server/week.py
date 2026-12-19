@@ -2,6 +2,12 @@
 import datetime as dt
 
 PER_DAY = 4
+WRAP_AT = 30  # characters from which a near-day title takes two lines
+
+
+def lines(block: list[dict]) -> int:
+    """Screen lines a block of rows needs."""
+    return sum(2 if r.get("soon") and len(r["title"]) > WRAP_AT else 1 for r in block)
 
 
 def label(day: dt.date, today: dt.date) -> str:
@@ -27,12 +33,12 @@ def rows(events: list[dict], today: dt.date, room: int) -> list[dict]:
         block = [{"day": "", "title": e["title"], "time": e.get("time", "")} for e in keep]
         if len(found) > len(keep):
             block.append({"day": "", "title": f"+{len(found) - len(keep)} more", "time": ""})
-        spare = room - len(out) - (1 if total - shown > len(block) else 0)
-        if len(block) > spare:
-            break
-        block[0].update(day=label(day, today), first=True)
         for row in block:
             row["soon"] = (day - today).days < 2
+        spare = room - lines(out) - (1 if total - shown > len(found) else 0)
+        if lines(block) > spare:
+            break
+        block[0].update(day=label(day, today), first=True)
         out += block
         shown += len(found)
     if total > shown:
