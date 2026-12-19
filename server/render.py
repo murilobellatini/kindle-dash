@@ -36,14 +36,14 @@ def page(city: str, forecast: weather.Forecast, events: list[dict], now: dt.date
     """Fill the template."""
     wet = forecast.rain_chance >= weather.RAIN_LIMIT
     advice = weather.clothing(forecast.feels_low) + (" · umbrella" if wet else " · no umbrella")
-    since = f"from {forecast.rain_from}" if wet else "next 12 hours"
+    since = weather.millimetres(forecast.amount) + (f" from {forecast.rain_from}" if wet else " in 12 hours")
     days = "".join(f"<div><b>{name}</b>{icon(image, 80)}<span>{round(high)}° <i>{round(low)}°</i></span>"
-                   f"<small>{chance}%</small></div>"
-                   for name, image, high, low, chance in forecast.days)
+                   f"<small>{chance}% · {weather.millimetres(mm)}</small></div>"
+                   for name, image, high, low, chance, mm in forecast.days)
     found = week.rows(events, now.date(), room=7)
     rows = "".join(
         f'<li class="{"first " if e.get("first") else ""}{"soon" if e.get("soon") else ""}">'
-        f"<b>{e['day']}</b><span>{html.escape(e['title'])}</span><i>{html.escape(e['time'])}</i></li>"
+        f"<b>{e['day']}</b><i>{html.escape(e['time'])}</i><span>{html.escape(e['title'])}</span></li>"
         for e in found) or "<li>Nothing planned</li>"
     values = {
         "city": html.escape(city), "date": now.strftime("%A, %-d %B"),

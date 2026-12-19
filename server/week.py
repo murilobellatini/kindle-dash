@@ -1,14 +1,7 @@
 """Group the next seven days of events into the rows that fit on the screen."""
 import datetime as dt
 
-PER_DAY = 4
-WRAP_AT = 30  # characters from which a near-day title takes two lines
-
-
-def lines(block: list[dict]) -> int:
-    """Screen lines a block of rows needs."""
-    return sum(2 if r.get("soon") and len(r["title"]) > WRAP_AT else 1 for r in block)
-
+PER_DAY = 3
 
 def label(day: dt.date, today: dt.date) -> str:
     """Name of a day as shown on the left."""
@@ -35,8 +28,8 @@ def rows(events: list[dict], today: dt.date, room: int) -> list[dict]:
             block.append({"day": "", "title": f"+{len(found) - len(keep)} more", "time": ""})
         for row in block:
             row["soon"] = (day - today).days < 2
-        spare = room - lines(out) - (1 if total - shown > len(found) else 0)
-        if lines(block) > spare:
+        spare = room - len(out) - (1 if total - shown > len(found) else 0)
+        if len(block) > spare:
             break
         block[0].update(day=label(day, today), first=True)
         out += block

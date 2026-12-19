@@ -19,8 +19,9 @@ class Forecast:
     feels_low: float
     rain_chance: int
     rain_from: str  # clock time of the first likely rain or snow, or empty
+    amount: float  # millimetres of precipitation in the next 12 hours
     wet_kind: str  # "rain" or "snow"
-    days: list[tuple[str, str, float, float, int]]  # name, icon, high, low, chance
+    days: list[tuple[str, str, float, float, int, float]]  # name, icon, high, low, chance, mm
 
 
 def fetch(lat: float, lon: float) -> Forecast:
@@ -28,9 +29,9 @@ def fetch(lat: float, lon: float) -> Forecast:
     query = urllib.parse.urlencode({
         "latitude": lat, "longitude": lon, "timezone": "auto", "forecast_days": 5,
         "models": "icon_seamless",  # German Weather Service (DWD)
-        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum",
         "current": "temperature_2m,apparent_temperature,weather_code",
-        "hourly": "temperature_2m,apparent_temperature,precipitation_probability,weather_code,is_day",
+        "hourly": "temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,is_day",
     })
     with urllib.request.urlopen(f"{API}?{query}", timeout=20) as reply:
         return parse(json.load(reply))
@@ -48,11 +49,17 @@ def parse(data: dict) -> Forecast:
         feels_low=min(hours["apparent_temperature"][span]), rain_chance=max(rain),
         rain_from=next((hours["time"][start + i][11:16]
                         for i, chance in enumerate(rain) if chance >= RAIN_LIMIT), ""),
+        amount=sum(hours["precipitation"][span]),
         wet_kind="snow" if any(kind(code) == "snow" for code in codes) else "rain",
         days=[(dt.date.fromisoformat(daily["time"][i]).strftime("%a"), kind(daily["weather_code"][i]),
                daily["temperature_2m_max"][i], daily["temperature_2m_min"][i],
-               daily["precipitation_probability_max"][i]) for i in range(1, 5)],
+               daily["precipitation_probability_max"][i], daily["precipitation_sum"][i]) for i in range(1, 5)],
     )
+
+
+def millimetres(amount: float) -> str:
+    """Short form: whole numbers from 1 mm, one decimal below."""
+    return f"{amount:.0f} mm" if amount >= 1 or amount == 0 else f"{amount:.1f} mm"
 
 
 def clothing(feels_low: float) -> str:
