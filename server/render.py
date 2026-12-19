@@ -7,6 +7,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+import week
 import weather
 
 SIZE = {"width": 1072, "height": 1448}
@@ -30,20 +31,26 @@ def icon(name: str, size: int) -> str:
             f'stroke-width="5" stroke-linecap="round" stroke-linejoin="round">{ICONS[name]}</svg>')
 
 
-def page(city: str, forecast: weather.Forecast, events: list[dict], now: dt.datetime) -> str:
+def page(city: str, forecast: weather.Forecast, events: list[dict], now: dt.datetime,
+         calendar: str = "") -> str:
     """Fill the template."""
-    slots = "".join(f"<div><b>{t}</b>{icon(c, 84)}<span>{round(v)}°</span></div>"
-                    for t, v, c in forecast.slots[:4])
-    rows = "".join(f"<li><b>{html.escape(e['day'])}</b><span>{html.escape(e['title'])}</span>"
-                   f"<i>{html.escape(e.get('time', ''))}</i></li>" for e in events[:4])
+    wet = forecast.rain_chance >= weather.RAIN_LIMIT
+    advice = weather.clothing(forecast.feels_low)
+    lines = [(icon("coat", 92), advice if wet else f"{advice} · no umbrella")]
+    if wet:
+        lines.append((icon("umbrella", 92), f"Umbrella · rain from {forecast.rain_from}"))
+    found = week.rows(events, now.date(), room=9 if wet else 11)
+    rows = "".join(
+        f'<li class="{"first " if e.get("first") else ""}{"soon" if e.get("soon") else ""}">'
+        f"<b>{e['day']}</b><span>{html.escape(e['title'])}</span><i>{html.escape(e['time'])}</i></li>"
+        for e in found) or "<li>Nothing planned</li>"
     values = {
         "city": html.escape(city), "date": now.strftime("%A, %-d %B"),
-        "icon": icon(weather.kind(forecast.code, now.hour in range(8, 17)), 250), "now": round(forecast.now),
-        "feels": round(forecast.feels), "low": round(forecast.low), "high": round(forecast.high),
-        "coat": icon("coat", 92), "wear": weather.clothing(forecast.feels_low),
-        "umb": icon("umbrella", 92), "rain": weather.umbrella(forecast.rain_chance),
-        "chance": forecast.rain_chance, "slots": slots, "events": rows,
-        "updated": now.strftime("%H:%M"),
+        "icon": icon(weather.kind(forecast.code, now.hour in range(8, 17)), 250),
+        "now": round(forecast.now), "feels": round(forecast.feels),
+        "advice": "".join(f"<div>{image}{words}</div>" for image, words in lines),
+        "events": rows, "updated": now.strftime("%H:%M"),
+        "source": html.escape(f" · {calendar}" if calendar else ""),
     }
     text = (HERE / "screen.html").read_text()
     for key, value in values.items():
@@ -69,10 +76,11 @@ def main() -> None:
     args.add_argument("--lat", type=float, default=48.137)
     args.add_argument("--lon", type=float, default=11.575)
     args.add_argument("--events", type=Path, default=HERE / "events.sample.json")
+    args.add_argument("--calendar", default="", help="calendar name shown above the week")
     args.add_argument("--out", type=Path, default=Path("dash.png"))
     opts = args.parse_args()
     events = json.loads(opts.events.read_text())
-    markup = page(opts.city, weather.fetch(opts.lat, opts.lon), events, dt.datetime.now())
+    markup = page(opts.city, weather.fetch(opts.lat, opts.lon), events, dt.datetime.now(), opts.calendar)
     shoot(markup, opts.out)
 
 

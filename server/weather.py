@@ -15,11 +15,9 @@ class Forecast:
     now: float
     feels: float
     code: int
-    low: float
-    high: float
     feels_low: float
     rain_chance: int
-    slots: list[tuple[str, float, str]]  # clock time, temperature, icon name
+    rain_from: str  # clock time of the first likely rain, or empty
 
 
 def fetch(lat: float, lon: float) -> Forecast:
@@ -38,30 +36,24 @@ def parse(data: dict) -> Forecast:
     now, hours = data["current"], data["hourly"]
     start = hours["time"].index(now["time"][:13] + ":00")
     span = slice(start, start + 12)
-    temps = hours["temperature_2m"][span]
+    rain = hours["precipitation_probability"][span]
     return Forecast(
         now=now["temperature_2m"], feels=now["apparent_temperature"], code=now["weather_code"],
-        low=min(temps), high=max(temps), feels_low=min(hours["apparent_temperature"][span]),
-        rain_chance=max(hours["precipitation_probability"][span]),
-        slots=[(hours["time"][i][11:16], hours["temperature_2m"][i], kind(hours["weather_code"][i], bool(hours["is_day"][i])))
-               for i in range(start + 3, start + 13, 3)],
+        feels_low=min(hours["apparent_temperature"][span]), rain_chance=max(rain),
+        rain_from=next((hours["time"][start + i][11:16]
+                        for i, chance in enumerate(rain) if chance >= RAIN_LIMIT), ""),
     )
 
 
 def clothing(feels_low: float) -> str:
     """Advice based on the coldest it will feel."""
     if feels_low < 3:
-        return "Wear a warm coat"
+        return "Warm coat"
     if feels_low < 10:
-        return "Wear a jacket"
+        return "Jacket"
     if feels_low < 18:
-        return "A sweater is enough"
-    return "T-shirt weather"
-
-
-def umbrella(rain_chance: int) -> str:
-    """Advice based on the highest chance of rain."""
-    return "Take an umbrella" if rain_chance >= RAIN_LIMIT else "No umbrella needed"
+        return "Sweater"
+    return "T-shirt"
 
 
 def kind(code: int, day: bool = True) -> str:
