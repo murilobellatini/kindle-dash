@@ -24,8 +24,7 @@ sequenceDiagram
 | Key | Example | Meaning |
 |---|---|---|
 | city, lat, lon, timezone | Home town | place shown and forecast |
-| calendar_name, calendar_url | Home, secret iCal address | one calendar only |
-| todoist_token, todoist_project | (secret), Groceries | grocery list |
+| calendar_id, todoist_project | (ids) | read through Claude's connectors (`server/fetch.py`), no keys stored |
 | address, port | 192.168.x.y, 3987 | home network only |
 
 The token file stays separate. Clothing thresholds stay in code, with tests.
@@ -48,7 +47,7 @@ The token file stays separate. Clothing thresholds stay in code, with tests.
 | 13 | Given the wake timer cannot be set and read back, then the app never suspends the Kindle (it waits awake and logs why). | shell test with a fake path |
 
 ## Releases
-1. **R1 Real data** (no Kindle needed): config file (also city and calendar name, nothing hard-coded), iCal reader (library `recurring-ical-events`), Todoist reader, stale and error handling, drawing by timer. Remove the chart option and the quiet-day layout. AC 1-7.
+1. **R1 Real data** (no Kindle needed): config file (also city and calendar name, nothing hard-coded), calendar and grocery reader (done: `server/fetch.py`, every 3 hours), stale and error handling, drawing by timer. Remove the chart option and the quiet-day layout. AC 1-7.
 2. **R2 Kindle** (owner present): unlock, then adapt the app. AC 8-11, 13.
    - First run with `DEBUG=true` (no suspend).
    - Find the wake timer on this model (`ls /sys/class/rtc`); suspend only if it was set and read back.
@@ -70,7 +69,7 @@ Method: [Sanctuary](https://kindlemodding.org/jailbreaking/Sanctuary/), for firm
 ## Security
 - Home network only, secret path, GET of one file. No port forwarded, no tunnel.
 - Plain http: anyone on the home Wi-Fi who sees the traffic sees the picture.
-- The Todoist token opens the whole account; it lives only on the Pi.
+- `fetch.py` may only list events and tasks; no calendar or Todoist key is stored.
 - A lost Kindle holds the secret path, useless outside the home.
 
 ## Not decided
