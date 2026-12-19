@@ -1,12 +1,10 @@
 [
  {"in": 0, "title": "Brunch with friends"},
  {"in": 0, "time": "19:00", "title": "Cinema"},
- {"in": 1, "title": "Visitar a família no interior do estado"},
- {"in": 2, "time": "12:30", "title": "Almoço"},
+ {"in": 1, "title": "Visit the family in the countryside"},
+ {"in": 2, "time": "12:30", "title": "Lunch"},
  {"in": 2, "time": "18:00", "title": "Gym"},
- {"in": 4, "title": "Key handover"},
- {"in": 4, "title": "Check-in flight"},
- {"in": 5, "time": "12:50", "title": "Flight to Lisbon"},
- {"in": 5, "title": "Off work"},
+ {"in": 4, "title": "Plumber"},
+ {"in": 5, "time": "10:00", "title": "Dentist"},
  {"in": 6, "title": "Holiday"}
 ]
