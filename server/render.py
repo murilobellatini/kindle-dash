@@ -47,11 +47,11 @@ def page(city: str, forecast: weather.Forecast, events: list[dict], now: dt.date
     groceries = groceries or []
     wet = forecast.rain_chance >= weather.RAIN_LIMIT
     advice = "".join(f"<div>{icon(name, 72)}<span>{word}</span></div>" for name, word in weather.gear(forecast))
-    if len(weather.gear(forecast)) < 4:
+    if len(weather.gear(forecast)) < 4 and weather.note(forecast):
         advice += f"<p>{weather.note(forecast)}</p>"
     since = weather.millimetres(forecast.amount) + (f" from {forecast.rain_from}" if wet else " in 12 hours")
-    days = "".join(f"<div><b>{name}</b>{icon(image, 80)}<span>{round(high)}° <i>{round(low)}°</i></span>"
-                   f"<small>{chance}% · {weather.millimetres(mm)}</small></div>"
+    days = "".join(f"<div><b>{name}</b>{icon(image, 110)}<span>{round(high)}° <i>{round(low)}°</i></span>"
+                   f"<small>{f'{chance}% · {weather.millimetres(mm)}' if chance or mm else 'dry'}</small></div>"
                    for name, image, high, low, chance, mm in forecast.days)
     found = week.rows(events, now.date(), room=6 if style == "chart" else 8)
     rows = "".join(

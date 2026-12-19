@@ -96,14 +96,12 @@ def gear(forecast: Forecast) -> list[tuple[str, str]]:
 
 
 def note(forecast: Forecast) -> str:
-    """One short sentence for days with little to put on."""
-    if forecast.rain_chance >= RAIN_LIMIT:
-        return "Snow on the way" if forecast.wet_kind == "snow" else "Rain on the way"
+    """A short sentence, only when it adds what the icons cannot show."""
     if forecast.wind >= WINDY:
-        return "Windy today"
-    if forecast.feels_low >= 18:
+        return "Wind makes it colder"
+    if forecast.feels_low >= 18 and forecast.rain_chance < RAIN_LIMIT:
         return "Nothing else to carry"
-    return "Stays dry today"
+    return ""
 
 
 def kind(code: int, day: bool = True) -> str:
