@@ -1,4 +1,5 @@
 """Weather from Open-Meteo and the plain advice shown on the wall screen."""
+import datetime as dt
 import json
 import urllib.parse
 import urllib.request
@@ -17,13 +18,17 @@ class Forecast:
     code: int
     feels_low: float
     rain_chance: int
-    rain_from: str  # clock time of the first likely rain, or empty
+    rain_from: str  # clock time of the first likely rain or snow, or empty
+    wet_kind: str  # "rain" or "snow"
+    days: list[tuple[str, str, float, float, int]]  # name, icon, high, low, chance
 
 
 def fetch(lat: float, lon: float) -> Forecast:
     """Download the forecast for one place."""
     query = urllib.parse.urlencode({
-        "latitude": lat, "longitude": lon, "timezone": "auto", "forecast_days": 2,
+        "latitude": lat, "longitude": lon, "timezone": "auto", "forecast_days": 5,
+        "models": "icon_seamless",  # German Weather Service (DWD)
+        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
         "current": "temperature_2m,apparent_temperature,weather_code",
         "hourly": "temperature_2m,apparent_temperature,precipitation_probability,weather_code,is_day",
     })
@@ -37,11 +42,16 @@ def parse(data: dict) -> Forecast:
     start = hours["time"].index(now["time"][:13] + ":00")
     span = slice(start, start + 12)
     rain = hours["precipitation_probability"][span]
+    codes, daily = hours["weather_code"][span], data["daily"]
     return Forecast(
         now=now["temperature_2m"], feels=now["apparent_temperature"], code=now["weather_code"],
         feels_low=min(hours["apparent_temperature"][span]), rain_chance=max(rain),
         rain_from=next((hours["time"][start + i][11:16]
                         for i, chance in enumerate(rain) if chance >= RAIN_LIMIT), ""),
+        wet_kind="snow" if any(kind(code) == "snow" for code in codes) else "rain",
+        days=[(dt.date.fromisoformat(daily["time"][i]).strftime("%a"), kind(daily["weather_code"][i]),
+               daily["temperature_2m_max"][i], daily["temperature_2m_min"][i],
+               daily["precipitation_probability_max"][i]) for i in range(1, 5)],
     )
 
 

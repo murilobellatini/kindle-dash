@@ -35,20 +35,22 @@ def page(city: str, forecast: weather.Forecast, events: list[dict], now: dt.date
          calendar: str = "") -> str:
     """Fill the template."""
     wet = forecast.rain_chance >= weather.RAIN_LIMIT
-    advice = weather.clothing(forecast.feels_low)
-    lines = [(icon("coat", 92), advice if wet else f"{advice} · no umbrella")]
-    if wet:
-        lines.append((icon("umbrella", 92), f"Umbrella · rain from {forecast.rain_from}"))
-    found = week.rows(events, now.date(), room=7 if wet else 9)
+    advice = weather.clothing(forecast.feels_low) + (" · umbrella" if wet else " · no umbrella")
+    since = f"from {forecast.rain_from}" if wet else "next 12 hours"
+    days = "".join(f"<div><b>{name}</b>{icon(image, 80)}<span>{round(high)}° <i>{round(low)}°</i></span>"
+                   f"<small>{chance}%</small></div>"
+                   for name, image, high, low, chance in forecast.days)
+    found = week.rows(events, now.date(), room=7)
     rows = "".join(
         f'<li class="{"first " if e.get("first") else ""}{"soon" if e.get("soon") else ""}">'
         f"<b>{e['day']}</b><span>{html.escape(e['title'])}</span><i>{html.escape(e['time'])}</i></li>"
         for e in found) or "<li>Nothing planned</li>"
     values = {
         "city": html.escape(city), "date": now.strftime("%A, %-d %B"),
-        "icon": icon(weather.kind(forecast.code, now.hour in range(8, 17)), 250),
+        "icon": icon(weather.kind(forecast.code, now.hour in range(8, 17)), 180),
         "now": round(forecast.now), "feels": round(forecast.feels),
-        "advice": "".join(f"<div>{image}{words}</div>" for image, words in lines),
+        "advice": advice, "coat": icon("umbrella" if wet else "coat", 80), "days": days,
+        "chance": forecast.rain_chance, "kind": forecast.wet_kind, "since": since,
         "events": rows, "updated": now.strftime("%H:%M"),
         "source": html.escape(f" · {calendar}" if calendar else ""),
     }
