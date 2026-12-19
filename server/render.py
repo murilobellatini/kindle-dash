@@ -7,6 +7,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+import chart
 import week
 import weather
 
@@ -40,24 +41,32 @@ def icon(name: str, size: int) -> str:
 
 
 def page(city: str, forecast: weather.Forecast, events: list[dict], now: dt.datetime,
-         calendar: str = "", groceries: list[str] | None = None) -> str:
+         calendar: str = "", groceries: list[str] | None = None,
+         style: str = "days") -> str:
     """Fill the template."""
     groceries = groceries or []
     wet = forecast.rain_chance >= weather.RAIN_LIMIT
     advice = "".join(f"<div>{icon(name, 72)}<span>{word}</span></div>" for name, word in weather.gear(forecast))
+    if len(weather.gear(forecast)) < 4:
+        advice += f"<p>{weather.note(forecast)}</p>"
     since = weather.millimetres(forecast.amount) + (f" from {forecast.rain_from}" if wet else " in 12 hours")
     days = "".join(f"<div><b>{name}</b>{icon(image, 80)}<span>{round(high)}° <i>{round(low)}°</i></span>"
                    f"<small>{chance}% · {weather.millimetres(mm)}</small></div>"
                    for name, image, high, low, chance, mm in forecast.days)
-    found = week.rows(events, now.date(), room=8)
+    found = week.rows(events, now.date(), room=6 if style == "chart" else 8)
     rows = "".join(
         (f'<li class="day">{e["day"]}</li>' if e["day"] else "")
         + f'<li><span>{html.escape(e["title"])}</span><i>{html.escape(e["time"])}</i></li>'
         for e in found) or "<li>Nothing planned</li>"
     shown = groceries if len(groceries) <= 7 else groceries[:6] + [f"+{len(groceries) - 6} more"]
     buy = "".join(f"<li><span>{html.escape(item)}</span></li>" for item in shown) or "<li>Nothing</li>"
+    if style == "chart":
+        high, low = forecast.today
+        points = [("Today", weather.kind(forecast.code), high, low)] + [d[:4] for d in forecast.days]
+        days = chart.draw([(n, icon(i, 60), h, lo) for n, i, h, lo in points])
     calm = "calm" if len(found) <= 3 and len(shown) <= 3 else ""
     values = {
+        "style": style,
         "calm": calm,
         "city": html.escape(city), "date": now.strftime("%A, %-d %B"),
         "icon": icon(weather.kind(forecast.code, now.hour in range(8, 17)), 180),
@@ -93,12 +102,13 @@ def main() -> None:
     args.add_argument("--lon", type=float, default=11.575)
     args.add_argument("--events", type=Path, default=HERE / "events.sample.json")
     args.add_argument("--groceries", type=Path, default=HERE / "groceries.sample.json")
+    args.add_argument("--style", choices=("days", "chart"), default="days")
     args.add_argument("--calendar", default="", help="calendar name shown above the week")
     args.add_argument("--out", type=Path, default=Path("dash.png"))
     opts = args.parse_args()
     events = json.loads(opts.events.read_text())
     markup = page(opts.city, weather.fetch(opts.lat, opts.lon), events, dt.datetime.now(), opts.calendar,
-                  json.loads(opts.groceries.read_text()))
+                  json.loads(opts.groceries.read_text()), opts.style)
     shoot(markup, opts.out)
 
 

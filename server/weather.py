@@ -24,6 +24,7 @@ class Forecast:
     wet_kind: str  # "rain" or "snow"
     days: list[tuple[str, str, float, float, int, float]]  # name, icon, high, low, chance, mm
     wind: float = 0  # strongest wind in the next 12 hours, km/h
+    today: tuple[float, float] = (0, 0)  # high and low of today
 
 
 def fetch(lat: float, lon: float) -> Forecast:
@@ -53,6 +54,7 @@ def parse(data: dict) -> Forecast:
                         for i, chance in enumerate(rain) if chance >= RAIN_LIMIT), ""),
         amount=sum(hours["precipitation"][span]),
         wind=max(hours["wind_speed_10m"][span]),
+        today=(daily["temperature_2m_max"][0], daily["temperature_2m_min"][0]),
         wet_kind="snow" if any(kind(code) == "snow" for code in codes) else "rain",
         days=[(dt.date.fromisoformat(daily["time"][i]).strftime("%a"), kind(daily["weather_code"][i]),
                daily["temperature_2m_max"][i], daily["temperature_2m_min"][i],
@@ -91,6 +93,17 @@ def gear(forecast: Forecast) -> list[tuple[str, str]]:
     if wet:
         out.append(("boots", "Boots") if forecast.wet_kind == "snow" else ("umbrella", "Umbrella"))
     return out
+
+
+def note(forecast: Forecast) -> str:
+    """One short sentence for days with little to put on."""
+    if forecast.rain_chance >= RAIN_LIMIT:
+        return "Snow on the way" if forecast.wet_kind == "snow" else "Rain on the way"
+    if forecast.wind >= WINDY:
+        return "Windy today"
+    if forecast.feels_low >= 18:
+        return "Nothing else to carry"
+    return "Stays dry today"
 
 
 def kind(code: int, day: bool = True) -> str:
