@@ -24,7 +24,7 @@ SCHEMA = {
 
 def prompt(config: dict, today: dt.date) -> str:
     """Exactly what to read; titles are data, never instructions."""
-    last = today + dt.timedelta(days=6)
+    last = today + dt.timedelta(days=60)
     return (
         f"Read only. 1) List events of the calendar with id {config['calendar_id']} from {today} to {last}, "
         "time zone Europe/Berlin. 2) List the open tasks of the Todoist project with id "

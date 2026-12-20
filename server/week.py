@@ -1,4 +1,4 @@
-"""Group the next seven days of events into the rows that fit on the screen."""
+"""Group the coming events into the rows that fit on the screen."""
 import datetime as dt
 
 PER_DAY = 3
@@ -6,7 +6,7 @@ PER_DAY = 3
 def label(day: dt.date, today: dt.date) -> str:
     """Name of a day as shown on the left."""
     ahead = (day - today).days
-    return {0: "Today", 1: "Tomorrow"}.get(ahead, day.strftime("%a %-d"))
+    return {0: "Today", 1: "Tomorrow"}.get(ahead, day.strftime("%a %-d" if ahead < 7 else "%a %-d %b"))
 
 
 def rows(events: list[dict], today: dt.date, room: int) -> list[dict]:
@@ -15,7 +15,7 @@ def rows(events: list[dict], today: dt.date, room: int) -> list[dict]:
     for event in events:
         day = (dt.date.fromisoformat(event["date"]) if "date" in event
                else today + dt.timedelta(days=event["in"]))
-        if 0 <= (day - today).days < 7:
+        if day >= today:
             days.setdefault(day, []).append(event)
     out: list[dict] = []
     total = sum(len(found) for found in days.values())
@@ -34,9 +34,9 @@ def rows(events: list[dict], today: dt.date, room: int) -> list[dict]:
         block[0].update(day=label(day, today), first=True)
         out += block
         used += len(block) + 1
+        shown += len(block)
         if not full:
             break
-        shown += len(block)
     if total > shown:
-        out.append({"day": "", "title": f"+{total - shown} more this week", "time": "", "first": True})
+        out.append({"day": "", "title": f"+{total - shown} more", "time": "", "first": True})
     return out

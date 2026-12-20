@@ -1,4 +1,4 @@
-"""Weather from Open-Meteo and the plain advice shown on the wall screen."""
+"""Weather from Open-Meteo and the rain figures shown on the wall screen."""
 import datetime as dt
 import json
 import urllib.parse
@@ -6,8 +6,8 @@ import urllib.request
 from dataclasses import dataclass
 
 API = "https://api.open-meteo.com/v1/forecast"
-RAIN_LIMIT = 40  # percent chance from which an umbrella is advised
-WINDY = 25  # km/h from which wind is worth covering up for
+RAIN_LIMIT = 40  # percent chance from which rain gets a start time
+WINDY = 25  # km/h from which the screen says "windy"
 
 
 @dataclass(frozen=True)
@@ -65,43 +65,6 @@ def parse(data: dict) -> Forecast:
 def millimetres(amount: float) -> str:
     """Whole millimetres; a trace shows as below one."""
     return "<1 mm" if 0 < amount < 0.5 else f"{amount:.0f} mm"
-
-
-def clothing(feels_low: float) -> str:
-    """Advice based on the coldest it will feel."""
-    if feels_low < 3:
-        return "Warm coat"
-    if feels_low < 10:
-        return "Jacket"
-    if feels_low < 18:
-        return "Sweater"
-    return "T-shirt"
-
-
-def gear(forecast: Forecast) -> list[tuple[str, str]]:
-    """What to put on or take, as (icon, word) pairs."""
-    cold, windy = forecast.feels_low, forecast.wind >= WINDY
-    wet = forecast.rain_chance >= RAIN_LIMIT
-    top = clothing(cold)
-    out = [("tshirt" if top == "T-shirt" else "coat", top)]
-    if cold < 3 or (windy and cold < 10):
-        out.append(("hat", "Hat"))  # covers the ears
-    if cold < 5 or (windy and cold < 10):
-        out.append(("scarf", "Scarf"))
-    if cold < 0:
-        out.append(("gloves", "Gloves"))
-    if wet:
-        out.append(("boots", "Boots") if forecast.wet_kind == "snow" else ("umbrella", "Umbrella"))
-    return out
-
-
-def note(forecast: Forecast) -> str:
-    """A short sentence, only when it adds what the icons cannot show."""
-    if forecast.wind >= WINDY:
-        return "Wind makes it colder"
-    if forecast.feels_low >= 18 and forecast.rain_chance < RAIN_LIMIT:
-        return "Nothing else to carry"
-    return ""
 
 
 def kind(code: int, day: bool = True) -> str:

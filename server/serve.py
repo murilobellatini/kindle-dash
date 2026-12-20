@@ -20,14 +20,25 @@ def allowed(path: str, client: str, token: str) -> bool:
     return path == f"/{token}/dash.png" and ipaddress.ip_address(client).is_private
 
 
-def refresh() -> None:
+def battery_level(header: str | None) -> str:
+    """The Kindle's charge from its request, such as "88%"; empty if missing or odd."""
+    digits = (header or "").removesuffix("%")
+    return digits if digits.isdecimal() and len(digits) <= 3 and int(digits) <= 100 else ""
+
+
+def refresh(battery: str = "") -> None:
     """Draw a new picture if the old one is stale; keep the old one if drawing fails."""
     with LOCK:
-        if PICTURE.exists() and time.time() - PICTURE.stat().st_mtime < MAX_AGE:
+        stored = HOME / "battery"
+        changed = bool(battery) and (not stored.exists() or stored.read_text() != battery)
+        if battery:
+            stored.write_text(battery)
+        if not changed and PICTURE.exists() and time.time() - PICTURE.stat().st_mtime < MAX_AGE:
             return
         draft = HOME / "draft.png"
-        command = [sys.executable, str(HERE / "render.py"), "--out", str(draft), "--calendar", "Baby's",
-                   "--events", str(HOME / "events.json"), "--groceries", str(HOME / "groceries.json")]
+        command = [sys.executable, str(HERE / "render.py"), "--out", str(draft), "--events", str(HOME / "events.json"), "--groceries", str(HOME / "groceries.json")]
+        if stored.exists():
+            command += ["--battery", stored.read_text()]
         try:
             subprocess.run(command, check=True, timeout=90)
             draft.replace(PICTURE)
@@ -44,7 +55,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not allowed(self.path, self.client_address[0], self.token):
             self.send_error(404)
             return
-        refresh()
+        refresh(battery_level(self.headers.get("X-Battery")))
         if not PICTURE.exists():
             self.send_error(503)
             return

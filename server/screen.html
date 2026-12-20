@@ -1,52 +1,60 @@
 <!doctype html><meta charset="utf-8">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{width:1072px;height:1448px;padding:48px 72px 32px;background:#fff;color:#000;
+body{width:1072px;height:1448px;padding:90px 72px 16px;background:#fff;color:#000;
  font-family:"Inter","DejaVu Sans",sans-serif;display:flex;flex-direction:column}
 header{display:flex;justify-content:space-between;align-items:baseline;font-size:40px;
  border-bottom:4px solid #000;padding-bottom:22px}
 header b{font-size:52px}
-.now{display:flex;justify-content:space-between;align-items:center;padding:20px 0 0}
+.hero{display:flex;justify-content:center;align-items:center;gap:36px;padding-top:6px}
 .temp{font-size:200px;font-weight:700;letter-spacing:-10px;line-height:1}
-.feels{font-size:42px;margin-top:6px}
-.sky{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:280px}
-.sky b{font-size:52px}
-.sky span{font-size:30px}
-.advice{display:flex;justify-content:space-around;margin-top:20px;padding:12px 0;
- border-top:2px solid #000;border-bottom:2px solid #000}
-.advice div{display:flex;flex-direction:column;align-items:center;font-size:36px;font-weight:700}
-.advice p{align-self:center;font-size:42px}
+.hero p{font-size:40px;line-height:56px;white-space:nowrap}
+.hero svg{flex:none;stroke-width:4}
+.hero.wide .temp{font-size:160px}
+.hero.wide p{font-size:36px}
+.quote{height:146px;flex:none;display:flex;flex-direction:column;justify-content:center;
+ align-items:center;text-align:center;border-top:2px solid #000}
+.quote q{font:italic 38px/46px "DejaVu Serif",serif;text-wrap:balance}
+.quote b{font-size:30px}
 .style-chart .days{display:block;padding:14px 0 0}
 .style-chart.calm .days{padding:30px 0 10px}
 .days div{white-space:nowrap}
-.days{display:flex;justify-content:space-between;padding:14px 0 0}
+.days{display:grid;grid-template-columns:repeat(4,1fr);margin-top:20px;padding-top:14px;border-top:2px solid #000}
 .days div{display:flex;flex-direction:column;align-items:center;font-size:36px}
+.days svg{margin-bottom:8px}
 .days span{font-size:44px}
 .days i{font-style:normal;color:#666}
-.days small{font-size:36px;color:#000}
-.lists{display:flex;gap:40px;margin-top:44px;border-top:4px solid #000;padding-top:22px}
+.days small{font-size:36px;line-height:42px;color:#000}
+.days small.dry{line-height:84px}
+.lists{display:flex;flex:1;min-height:0;gap:40px;margin:18px 0 22px;border-top:4px solid #000;padding-top:22px}
 .week{width:588px}
 .buy{flex:1;min-width:0;border-left:2px solid #000;padding-left:36px}
 h2{font-size:28px;letter-spacing:4px;text-transform:uppercase;white-space:nowrap;padding-bottom:6px}
 ul{list-style:none}
 .buy ul{margin-top:18px}
-li{display:flex;height:48px;line-height:48px;font-size:34px}
-li.day{font-weight:700;margin-top:18px}
+li{display:flex;height:44px;line-height:44px;font-size:34px}
+li.day{font-weight:700;margin-top:10px}
 li i{font-style:normal;flex:none;color:#555;padding-left:18px}
 li span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.calm .lists{flex:1}
 .calm li{height:54px;line-height:54px;font-size:38px}
-footer{margin-top:auto;padding-top:16px;text-align:right;font-size:28px;color:#444}
+footer{padding-top:4px;text-align:center;font-size:28px;color:#444}
 </style>
 <body class="{{calm}} style-{{style}}">
 <header><b>{{city}}</b><span>{{date}}</span></header>
-<section class="now"><div><div class="temp">{{now}}°</div>
-<div class="feels">Feels like {{feels}}°{{windy}}</div></div>
-<div class="sky">{{icon}}<b>{{chance}}% {{kind}}</b><span>{{since}}</span></div></section>
-<section class="advice">{{advice}}</section>
+<section class="hero{{wide}}"><div class="temp">{{now}}°</div>{{icon}}
+<div><p>Feels {{feels}}°{{windy}}</p><p>{{since}}</p><p><b>{{chance}}% {{kind}}</b></p></div></section>
 <section class="days">{{days}}</section>
 <section class="lists">
-<div class="week"><h2>This week{{source}}</h2><ul>{{events}}</ul></div>
+<div class="week"><ul>{{events}}</ul></div>
 <div class="buy"><h2>To buy</h2><ul>{{groceries}}</ul></div>
 </section>
-<footer>Updated {{updated}}</footer>
+<section class="quote"><q>{{quote}}</q><b>{{author}}</b></section>
+<footer>{{battery}}Updated {{updated}}</footer>
+<script>
+// crop the big icon to its drawing so it stands as tall as the temperature and the three lines
+const svg = document.querySelector(".hero svg"), box = svg.getBBox(), pad = 3;
+const height = svg.closest(".wide") ? 122 : 152, width = box.width + 2 * pad, tall = box.height + 2 * pad;
+svg.setAttribute("viewBox", `${box.x - pad} ${box.y - pad} ${width} ${tall}`);
+svg.setAttribute("height", height);
+svg.setAttribute("width", height * width / tall);
+</script>
