@@ -41,7 +41,7 @@ def hold(on: bool) -> bool:
 def shows() -> list[dict]:
     """The shows the TV can play."""
     try:
-        return [{"id": song["id"], "artist": song["artist"]} for song in json.loads(MUSIC.read_text())]
+        return [{"id": song["id"], "artist": song["artist"], "style": song.get("style", "More")} for song in json.loads(MUSIC.read_text())]
     except (OSError, ValueError, KeyError):
         return []
 

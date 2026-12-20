@@ -21,6 +21,10 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 #keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
 button{font:inherit;color:inherit;border:0;border-radius:14px;background:#ffffff1c;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;cursor:pointer}
 button:active,button:focus-visible{background:#ffffff3a;outline:2px solid #7fd1ff}
+#tabs{display:flex;gap:8px;overflow-x:auto;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);flex:none;padding:0 0 12px;scrollbar-width:none}
+#tabs::-webkit-scrollbar{display:none}
+#tabs button{flex:none;width:auto;flex-direction:row;padding:9px 16px;border-radius:999px;font-size:14px;white-space:nowrap}
+#tabs button.pick{background:#ffc46b;color:#14193a}
 #list{display:grid;gap:10px;align-content:start;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 0 40px;-webkit-mask-image:linear-gradient(#000 calc(100% - 56px),transparent);mask-image:linear-gradient(#000 calc(100% - 56px),transparent)}
 #list.top{-webkit-mask-image:linear-gradient(transparent,#000 28px,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(transparent,#000 28px,#000 calc(100% - 56px),transparent)}
 #list.end{-webkit-mask-image:linear-gradient(transparent,#000 28px);mask-image:linear-gradient(transparent,#000 28px)}
@@ -42,6 +46,7 @@ button:active,button:focus-visible{background:#ffffff3a;outline:2px solid #7fd1f
  <button data-do="next"><svg viewBox="0 0 24 24"><path d="M5 5l10 7-10 7zM19 5v14"/></svg>Next</button>
  <button data-do="reload"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.200M20 4v5h-5"/></svg>Refresh</button>
 </div>
+<div id="tabs"></div>
 <div id="list"></div>
 <button id="hold" data-do="hold"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.500 6.500a8 8 0 1 0 11 0"/></svg><span>Pause everything (travel)</span></button>
 <svg id="town" viewBox="0 890 1920 190" preserveAspectRatio="xMidYMax slice"></svg>
@@ -54,6 +59,14 @@ async function press(body) {
   const reply = await fetch("api/act", {method: "POST", body: JSON.stringify(body)});
   say(reply.ok ? "Sent to the TV" : "Could not send");
 }
+let tab = "All", latest = null;
+function draw() {
+  const now = latest.now, styles = ["All", ...new Set(latest.shows.map(show => show.style))];
+  $("tabs").innerHTML = styles.map(name => `<button data-tab="${safe(name)}" class="${name === tab ? "pick" : ""}">${safe(name)}</button>`).join("");
+  const shows = latest.shows.filter(show => tab === "All" || show.style === tab);
+  $("list").innerHTML = shows.map(show => `<button data-id="${safe(show.id)}" class="${now && now.id === show.id ? "on" : ""}">
+    <svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>${safe(show.artist)}</button>`).join("");
+}
 async function load() {
   const data = await (await fetch("api", {cache: "no-store"})).json();
   const now = data.now;
@@ -61,8 +74,7 @@ async function load() {
   $("hold").dataset.do = data.paused ? "release" : "hold";
   $("hold").lastElementChild.textContent = data.paused ? "Paused. Tap to start again" : "Pause everything (travel)";
   $("title").textContent = now && now.title ? now.title : "Nothing yet";
-  $("list").innerHTML = data.shows.map(show => `<button data-id="${safe(show.id)}" class="${now && now.id === show.id ? "on" : ""}">
-    <svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>${safe(show.artist)}</button>`).join("");
+  latest = data; draw();
 }
 $("list").addEventListener("scroll", () => {
   const list = $("list");
@@ -72,6 +84,7 @@ $("list").addEventListener("scroll", () => {
 document.addEventListener("click", event => {
   const key = event.target.closest("button");
   if (!key) return;
+  if (key.dataset.tab) { tab = key.dataset.tab; $("list").scrollTop = 0; draw(); return; }
   if (key.dataset.id) press({action: "play", id: key.dataset.id});
   else press({action: key.dataset.do});
   setTimeout(load, 6000);
