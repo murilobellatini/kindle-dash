@@ -47,6 +47,10 @@ class RemoteTest(unittest.TestCase):
         self.assertEqual([c.args[-1] for c in call.call_args_list], [tvremote.WATCHER, tvremote.CALENDAR])
         self.assertEqual(remote.read_command()["action"], "pause")
 
+    def test_view_is_a_known_action(self) -> None:
+        self.assertTrue(remote.send("view"))
+        self.assertEqual(remote.read_command()["action"], "view")
+
 
 if __name__ == "__main__":
     unittest.main()

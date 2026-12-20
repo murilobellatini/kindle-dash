@@ -7,7 +7,7 @@ from pathlib import Path
 HOME = Path.home() / ".config" / "kindle-wall"
 STATE = HOME / "player.json"  # where the TV is in the show
 COMMAND = HOME / "cmd.json"  # the last thing the remote asked for
-ACTIONS = {"play", "next", "pause", "resume", "reload"}
+ACTIONS = {"play", "next", "pause", "resume", "reload", "view"}
 RESUME_HOURS = 12  # an older place in a show is not worth going back to
 VIDEO = re.compile(r"^[\w-]{11}$")
 
@@ -21,7 +21,7 @@ def save_state(raw: bytes, now: float | None = None) -> bool:
         return False
     if not VIDEO.match(video) or not 0 <= seconds < 3 * 86400:
         return False
-    state = {"id": video, "at": seconds, "title": str(data.get("title", ""))[:200], "saved": now or time.time()}
+    state = {"id": video, "at": seconds, "title": str(data.get("title", ""))[:200], "view": str(data.get("view", "hidden"))[:6], "saved": now or time.time()}
     STATE.parent.mkdir(parents=True, exist_ok=True)
     STATE.write_text(json.dumps(state))
     return True
