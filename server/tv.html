@@ -40,9 +40,10 @@ footer{align-self:center}
 /* readable on every sky */
 #date,footer b{color:#e3ecff}.ev span,.ev i{color:#e3ecff}svg .dim,#week svg .dim{fill:#e3ecff}.ev svg,.news em,.town span{color:#cdeeff}svg .wet,#week svg .wet{fill:#cdeeff}footer{color:#fff}
 #stage{text-shadow:0 1px 3px #0006}.gold{text-shadow:none}
+#song{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);max-width:1000px;background:none}#song[hidden]{display:none}#song span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style></head><body>
 <div id="stage"><svg id="sky" width="1920" height="1080"></svg>
-<section id="hero"><div id="clock"></div><div id="date"></div><div class="big"><div id="temp"></div><div id="icon"></div></div><div id="chips"><div id="facts"></div><span class="chip" id="song" hidden></span></div></section>
+<section id="hero"><div id="clock"></div><div id="date"></div><div class="big"><div id="temp"></div><div id="icon"></div></div><div id="chips"><div id="facts"></div></div></section>
 <section class="card" id="weekbox"><h2 data-i="cal">7 days</h2><svg id="week" viewBox="0 0 1172 276"></svg></section>
 <section class="card" id="hoursbox"><h2 data-i="drop">Next 12 hours</h2><svg id="chart" viewBox="0 0 548 276"></svg></section>
 <section class="card" id="newsbox"><h2 data-i="news">News</h2><div id="news"></div></section>
@@ -50,6 +51,7 @@ footer{align-self:center}
 <div id="hidden"><div id="video"></div></div>
 <section class="card" id="agenda"><h2 data-i="cal">Coming up<span id="count"></span></h2><div id="events"></div></section>
 <footer id="quote"></footer>
+<span class="chip" id="song" hidden></span>
 </div>
 <script>
 const $ = id => document.getElementById(id);
@@ -102,7 +104,9 @@ document.querySelectorAll("h2[data-i]").forEach(h => h.insertAdjacentHTML("after
 let player = null, songs = [], at = 0;
 function show() {
   $("song").hidden = false;
-  $("song").innerHTML = icon("note") + safe(songs[at].artist);
+  // the video's own title once the player knows it, the artist until then
+  const title = player && player.getVideoData && player.getVideoData().title;
+  $("song").innerHTML = icon("note") + `<span>${safe(title || songs[at].artist)}</span>`;
 }
 function step() {
   at = (at + 1) % songs.length;
@@ -117,8 +121,8 @@ function music(list) {
   show();
   window.onYouTubeIframeAPIReady = () => {
     player = new YT.Player("video", {width: 356, height: 200, videoId: songs[0].id, playerVars: {autoplay: 1, controls: 0, rel: 0, iv_load_policy: 3},
-      events: {onError: () => setTimeout(step, 1000), onStateChange: e => {
-        if (e.data === YT.PlayerState.PLAYING) { player.unloadModule("captions"); player.unloadModule("cc"); }
+      events: {onReady: () => show(), onError: () => setTimeout(step, 1000), onStateChange: e => {
+        if (e.data === YT.PlayerState.PLAYING) { show(); player.unloadModule("captions"); player.unloadModule("cc"); }
         if (e.data === YT.PlayerState.ENDED) step();
       }}});
   };
