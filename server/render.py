@@ -35,10 +35,10 @@ def icon(name: str, size: int) -> str:
 
 
 def rain_lines(chance: int, mm: float) -> str:
-    """Millimetres above percent; "dry" fills both lines."""
+    """Millimetres only; "dry" when nothing falls."""
     if not (chance or mm):
         return '<small class="dry">dry</small>'
-    return f"<small>{weather.millimetres(mm)}</small><small>{chance}%</small>"
+    return f"<small>{weather.millimetres(mm)}</small>"
 
 
 def page(city: str, forecast: weather.Forecast, events: list[dict], now: dt.datetime,
