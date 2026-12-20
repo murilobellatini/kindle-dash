@@ -12,6 +12,7 @@ from pathlib import Path
 import remote
 
 PAGE = Path(__file__).with_name("tvremote.html")
+SKYLINE = Path(__file__).with_name("skyline.js")
 MUSIC = remote.HOME / "music.json"
 WATCHER = "kindle-wall-tvwatch.service"  # shows the board when the Chromecast wakes
 CALENDAR = "kindle-wall-fetch.timer"  # reads the calendar with AI every 3 hours
@@ -75,6 +76,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         if self.path in ("/", ""):
             self.reply(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+        elif self.path == "/skyline.js":
+            self.reply(200, SKYLINE.read_bytes(), "text/javascript")
         elif self.path == "/api":
             self.reply(200, json.dumps(overview()).encode())
         else:

@@ -19,7 +19,7 @@ MAX_AGE = 600  # seconds before the picture is drawn again
 LOCK = threading.Lock()
 
 
-TV_FILES = {"tv.html": "text/html; charset=utf-8", "tv.json": "application/json"}  # the TV board, same secret path
+TV_FILES = {"tv.html": "text/html; charset=utf-8", "tv.json": "application/json", "skyline.js": "text/javascript"}  # the TV board, same secret path
 
 
 def allowed(path: str, client: str, token: str) -> bool:
@@ -90,7 +90,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return
                 self.send_json({**json.loads((HOME / "tv.json").read_text()), "resume": remote.resume_point()})
                 return
-            self.send_file((HERE if name == "tv.html" else HOME) / name, TV_FILES[name])
+            self.send_file((HERE if name in ("tv.html", "skyline.js") else HOME) / name, TV_FILES[name])
             return
         refresh(battery_level(self.headers.get("X-Battery")))
         self.send_file(PICTURE, "image/png")
