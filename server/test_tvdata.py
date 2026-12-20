@@ -1,0 +1,35 @@
+"""Tests for the TV board's lists."""
+import datetime as dt
+import unittest
+
+import tvdata
+
+TODAY = dt.date(2026, 12, 20)
+
+
+class TvDataTest(unittest.TestCase):
+    """Order, naming and the countdown."""
+
+    def test_upcoming_skips_past_and_names_days(self) -> None:
+        events = [{"date": "2026-12-24", "title": "c"}, {"date": "2026-12-19", "title": "old"},
+                  {"date": "2026-12-20", "title": "a"}]
+        self.assertEqual([(e["day"], e["title"]) for e in tvdata.upcoming(events, TODAY)],
+                         [("Today", "a"), ("Thu 24 Dec", "c")])
+
+    def test_moon_and_week(self) -> None:
+        self.assertEqual(tvdata.moon(tvdata.NEW_MOON), "New moon")
+        daily = {"time": ["2026-12-20", "2026-12-21"], "weather_code": [0, 63], "temperature_2m_max": [5, 7],
+                 "temperature_2m_min": [1, 2], "precipitation_sum": [0, 3.04]}
+        self.assertEqual([(d["name"], d["mm"]) for d in tvdata.week_days(daily)], [("Today", 0), ("Mon", 3.0)])
+
+    def test_rss_titles(self) -> None:
+        feed = b"<rss><channel><title>Feed</title><item><title>a </title></item><item><title>b</title></item></channel></rss>"
+        self.assertEqual(tvdata.rss_titles(feed, 1), ["a"])
+
+    def test_countdown(self) -> None:
+        self.assertEqual(tvdata.countdown([{"date": "2026-12-23", "title": "Checkin Flight"}], TODAY)["days"], 3)
+        self.assertIsNone(tvdata.countdown([], TODAY))
+
+
+if __name__ == "__main__":
+    unittest.main()

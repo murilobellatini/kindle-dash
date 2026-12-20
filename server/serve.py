@@ -2,11 +2,14 @@
 import datetime as dt
 import http.server
 import ipaddress
+import json
 import subprocess
 import sys
 import threading
 import time
 from pathlib import Path
+
+import tvdata
 
 HOME = Path.home() / ".config" / "kindle-wall"
 HERE = Path(__file__).parent
@@ -15,9 +18,12 @@ MAX_AGE = 600  # seconds before the picture is drawn again
 LOCK = threading.Lock()
 
 
+TV_FILES = {"tv.html": "text/html; charset=utf-8", "tv.json": "application/json"}  # the TV board, same secret path
+
+
 def allowed(path: str, client: str, token: str) -> bool:
     """Only the exact secret path, only from a private address."""
-    return path == f"/{token}/dash.png" and ipaddress.ip_address(client).is_private
+    return path in [f"/{token}/{name}" for name in ("dash.png", *TV_FILES)] and ipaddress.ip_address(client).is_private
 
 
 def battery_level(header: str | None) -> str:
@@ -46,6 +52,18 @@ def refresh(battery: str = "") -> None:
             print(f"{dt.datetime.now():%H:%M} not drawn: {error}", file=sys.stderr)
 
 
+def refresh_board() -> None:
+    """Rewrite the TV board's data if it is stale; keep the old one if that fails."""
+    path = HOME / "tv.json"
+    with LOCK:
+        if path.exists() and time.time() - path.stat().st_mtime < MAX_AGE - 60:
+            return
+        try:
+            path.write_text(json.dumps(tvdata.build(dt.datetime.now())))
+        except (OSError, ValueError, KeyError) as error:
+            print(f"{dt.datetime.now():%H:%M} board not updated: {error}", file=sys.stderr)
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     """GET of the picture, everything else is not found."""
 
@@ -55,13 +73,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not allowed(self.path, self.client_address[0], self.token):
             self.send_error(404)
             return
+        name = self.path.rsplit("/", 1)[1]
+        if name in TV_FILES:
+            if name == "tv.json":
+                refresh_board()
+            self.send_file((HERE if name == "tv.html" else HOME) / name, TV_FILES[name])
+            return
         refresh(battery_level(self.headers.get("X-Battery")))
-        if not PICTURE.exists():
+        self.send_file(PICTURE, "image/png")
+
+    def send_file(self, path: Path, kind: str) -> None:
+        """One file, or "not ready" if it was never made."""
+        if not path.exists():
             self.send_error(503)
             return
-        body = PICTURE.read_bytes()
+        body = path.read_bytes()
         self.send_response(200)
-        self.send_header("Content-Type", "image/png")
+        self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)

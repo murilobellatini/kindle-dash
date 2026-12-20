@@ -18,3 +18,7 @@ upcoming events and "To buy"; quote; battery and update time, centered.
 - Change a mock first, with the longest and emptiest content, and put it on the screen only after a yes.
 
 The Kindle fetches hourly, 6:00 to 23:00, and sends `X-Battery`. The Pi firewall must allow the port from the home network.
+
+## TV board
+
+`server/tv.html` with `tvdata.py`, shown on the Chromecast. The version of 2026-12-20 is **option A** (git tag `tv-option-a`); later designs are compared against it. Only videos that allow embedding play on the page.
