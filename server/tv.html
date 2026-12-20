@@ -116,7 +116,8 @@ function step() {
 // one song after the other; a video that refuses to play here is skipped
 function music(list) {
   if (songs.length || !list.length) return;
-  const start = Math.floor(Math.random() * list.length);  // a different song first each time
+  // the one marked "now" plays first, else a different one each time
+  const wanted = list.findIndex(song => song.now), start = wanted >= 0 ? wanted : Math.floor(Math.random() * list.length);
   songs = [...list.slice(start), ...list.slice(0, start)];
   show();
   window.onYouTubeIframeAPIReady = () => {
