@@ -106,7 +106,10 @@ const pairs = hours => hours.filter((_, i) => i % 3 === 0).map((h, n) => ({name:
 document.querySelectorAll("h2[data-i]").forEach(h => h.insertAdjacentHTML("afterbegin", icon(h.dataset.i)));
 let player = null, songs = [], at = 0, lastCommand = null, view = "hidden";
 function cycleView() { view = {hidden: "pip", pip: "full", full: "hidden"}[view]; document.body.className = view === "hidden" ? "" : view;
-  setTimeout(() => { const box = $("hidden").getBoundingClientRect(); if (player && player.setSize) player.setSize(Math.round(box.width), Math.round(box.height)); }, 50); }
+  const [w, h] = view === "full" ? [innerWidth, innerHeight] : [560, 315];
+  // the video player keeps its old size unless told again, and the TV is slow: say it three times
+  for (const wait of [50, 600, 2000]) setTimeout(() => { if (player && player.setSize) player.setSize(w, h); }, wait);
+}
 function show() {
   $("song").hidden = false;
   // the video's own title once the player knows it, the artist until then
