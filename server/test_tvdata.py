@@ -28,6 +28,13 @@ class TvDataTest(unittest.TestCase):
     def test_daily_summary_is_not_news(self) -> None:
         self.assertEqual(tvdata.real_news(["News-Überblick: heute", "Bäume"]), ["Bäume"])
 
+    def test_city_events_skip_the_past(self) -> None:
+        page = ('<script type="application/ld+json">{"@type": "ItemList", "itemListElement": ['
+                '{"name": "Later", "startDate": "2027-01-06 16:00"}, {"name": "Gone", "startDate": "2026-01-01 10:00"},'
+                '{"name": "Now", "startDate": "2026-12-18 20:00", "endDate": "2026-12-22 18:00"}]}</script>')
+        found = tvdata.city_events(page, dt.date(2026, 12, 20))
+        self.assertEqual([(e["day"], e["title"]) for e in found], [("Today", "Now"), ("Wed 6 Jan", "Later")])
+
     def test_countdown(self) -> None:
         self.assertEqual(tvdata.countdown([{"date": "2026-12-23", "title": "Checkin Flight"}], TODAY)["days"], 3)
         self.assertIsNone(tvdata.countdown([], TODAY))

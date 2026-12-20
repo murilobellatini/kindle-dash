@@ -1,6 +1,7 @@
 """What the TV board shows, as one JSON object read by tv.html."""
 import datetime as dt
 import json
+import re
 import urllib.request
 from xml.etree import ElementTree
 from pathlib import Path
@@ -16,6 +17,8 @@ HOURLY = (f"https://api.open-meteo.com/v1/forecast?latitude={LAT}&longitude={LON
           "&daily=sunrise,sunset,weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum")
 NEWS = "https://www.tagesschau.de/api2u/homepage"
 MUNICH = "https://rss.sueddeutsche.de/rss/Muenchen"
+BRAZIL = "https://g1.globo.com/rss/g1/"
+OLYMPIAPARK = "https://www.olympiapark.de/de/veranstaltungen-tickets"
 DIGEST = ("News-Überblick", "Nachrichten des Tages")  # the daily summary entry says nothing
 
 
@@ -43,12 +46,42 @@ def real_news(titles: list[str]) -> list[str]:
     return [t for t in titles if not any(word in t for word in DIGEST)]
 
 
-def local_news(count: int = 2) -> list[str]:
-    """Munich headlines; none when the feed cannot be read."""
+def feed_news(url: str, count: int = 1) -> list[str]:
+    """Headlines of an RSS feed; none when it cannot be read."""
     try:
-        with urllib.request.urlopen(MUNICH, timeout=20) as reply:
+        with urllib.request.urlopen(url, timeout=20) as reply:
             return real_news(rss_titles(reply.read(), 10))[:count]
     except (OSError, ElementTree.ParseError):
+        return []
+
+
+def city_events(page: str, today: dt.date, count: int = 4) -> list[dict]:
+    """The next events listed as schema.org data in a web page, soonest first."""
+    found = []
+    for block in re.findall(r"<script[^>]*ld\+json[^>]*>(.*?)</script>", page, re.S):
+        try:
+            data = json.loads(block)
+        except ValueError:
+            continue
+        for node in (data if isinstance(data, list) else [data] + data.get("@graph", [])):
+            for item in node.get("itemListElement", []) if node.get("@type") == "ItemList" else []:
+                if not item or not item.get("startDate"):
+                    continue
+                start = dt.date.fromisoformat(item["startDate"][:10])
+                end = dt.date.fromisoformat((item.get("endDate") or item["startDate"])[:10])
+                if end >= today:
+                    day = "Today" if start <= today else f"{start:%a} {start.day} {start:%b}"
+                    found.append((start, {"day": day, "title": item.get("name", "").strip(),
+                                          "place": (item.get("location") or {}).get("name", "")}))
+    return [event for _, event in sorted(found, key=lambda pair: pair[0])][:count]
+
+
+def munich_events(today: dt.date) -> list[dict]:
+    """What is on at the Olympiapark; nothing when the page cannot be read."""
+    try:
+        with urllib.request.urlopen(OLYMPIAPARK, timeout=20) as reply:
+            return city_events(reply.read().decode("utf-8", "ignore"), today)
+    except OSError:
         return []
 
 
@@ -97,8 +130,9 @@ def build(now: dt.datetime) -> dict:
     """Everything on the board for this moment."""
     forecast = weather.fetch(LAT, LON)
     data = download(HOURLY)
-    germany = [item["title"] for item in optional(NEWS).get("news", []) if item.get("title")][:2]
-    news = [{"where": "Munich", "title": t} for t in local_news()] + [{"where": "Germany", "title": t} for t in germany]
+    germany = real_news([item.get("title", "") for item in optional(NEWS).get("news", [])])[:1]
+    news = [{"where": where, "title": title} for where, titles in
+            (("Munich", feed_news(MUNICH)), ("Germany", germany), ("Brasil", feed_news(BRAZIL))) for title in titles]
     events = read("events.json")
     words, author = quote.today(now.date())
     day = 8 <= now.hour < 17
@@ -107,7 +141,7 @@ def build(now: dt.datetime) -> dict:
         "kind": forecast.wet_kind, "icon": render.icon(weather.kind(forecast.code, day), 100),
         "sunrise": data["daily"]["sunrise"][0][11:], "sunset": data["daily"]["sunset"][0][11:],
         "hours": next_hours(data, now),
-        "days": week_days(data["daily"]), "news": news,
+        "days": week_days(data["daily"]), "news": news, "city": munich_events(now.date()),
         "events": upcoming(events, now.date()), "countdown": countdown(events, now.date()),
-        "buy": read("groceries.json")[:5], "quote": words, "author": author, "music": read("music.json"),
+        "quote": words, "author": author, "music": read("music.json"),
     }
