@@ -10,7 +10,7 @@ h2{display:flex;align-items:center;gap:12px;font-size:21px;letter-spacing:4px;co
 .big{display:flex;align-items:center;gap:14px;margin-left:30px}#temp{font-size:124px;font-weight:200;line-height:130px}#icon svg{width:112px;height:112px}
 #chips{display:flex;flex-wrap:wrap;gap:8px}.chip{display:flex;align-items:center;gap:8px;border:1px solid #ffffff2b;border-radius:30px;padding:5px 16px;font-size:23px}#count{margin-left:auto;letter-spacing:0;text-transform:none;font-weight:400}.gold{color:#ffc25c;border-color:#ffc25c77}
 #hero{grid-column:1/-1;display:flex;align-items:center;gap:36px}#hoursbox{grid-column:1/5;grid-row:2}#weekbox{grid-column:5/13;grid-row:2}#week{display:block;width:1166px;height:280px}#chart{display:block;width:542px;height:280px}
-#agenda{grid-column:1/5;grid-row:3}#newsbox{grid-column:5/9;grid-row:3}#citybox{grid-column:9/13;grid-row:3}#hidden{position:fixed;right:40px;bottom:130px;width:560px;height:315px;opacity:0;pointer-events:none;z-index:-2;background:#000}#hidden iframe{width:100%;height:100%;border:0;display:block}
+#agenda{grid-column:1/5;grid-row:3}#newsbox{grid-column:5/9;grid-row:3}#citybox{grid-column:9/13;grid-row:3}#hidden{position:fixed;right:2.1vw;bottom:12vh;width:29.2vw;height:16.4vw;opacity:0;pointer-events:none;z-index:-2;background:#000}#hidden iframe{width:100%;height:100%;border:0;display:block}
 body.pip #hidden{opacity:1;z-index:5;outline:4px solid #ffc46b}
 body.full #hidden{opacity:1;left:0;top:0;right:auto;bottom:auto;width:100vw;height:100vh;z-index:5;background:#000}footer{grid-row:4}
 .ev{display:grid;grid-template-columns:30px 158px 1fr 78px;align-items:center;gap:10px;font-size:28px;line-height:80px;border-bottom:1px solid #ffffff12}.ev svg{color:#7fd8ff}.ev span{color:#9fb4d4}.ev p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ev i{font-style:normal;color:#9fb4d4;text-align:right}
@@ -105,8 +105,9 @@ function graph(id, points, width, height, keys) {
 const pairs = hours => hours.filter((_, i) => i % 3 === 0).map((h, n) => ({name: `${h.hour}h`, temp: h.temp, mm: Math.round(hours.slice(3 * n, 3 * n + 3).reduce((sum, o) => sum + o.mm, 0) * 10) / 10}));
 document.querySelectorAll("h2[data-i]").forEach(h => h.insertAdjacentHTML("afterbegin", icon(h.dataset.i)));
 let player = null, songs = [], at = 0, lastCommand = null, view = "hidden";
+document.body.appendChild($("hidden")); // outside the scaled stage, so it is sized in real screen pixels
 function cycleView() { view = {hidden: "pip", pip: "full", full: "hidden"}[view]; document.body.className = view === "hidden" ? "" : view;
-  const [w, h] = view === "full" ? [innerWidth, innerHeight] : [560, 315];
+  const [w, h] = view === "full" ? [innerWidth, innerHeight] : [Math.round(560 * innerWidth / 1920), Math.round(315 * innerWidth / 1920)];
   // the video player keeps its old size unless told again, and the TV is slow: say it three times
   for (const wait of [50, 600, 2000]) setTimeout(() => { if (player && player.setSize) player.setSize(w, h); }, wait);
 }
