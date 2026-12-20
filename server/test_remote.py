@@ -41,6 +41,12 @@ class RemoteTest(unittest.TestCase):
             self.assertTrue(tvremote.act({"action": "play", "id": "ZTNNvrLhzE8"}))
             self.assertFalse(tvremote.act({"action": "play", "id": "AAAAAAAAAAA"}))
 
+    def test_hold_pauses_the_watcher_and_the_calendar(self) -> None:
+        with mock.patch.object(tvremote, "systemctl", return_value=mock.Mock(returncode=0)) as call:
+            self.assertTrue(tvremote.act({"action": "hold"}))
+        self.assertEqual([c.args[-1] for c in call.call_args_list], [tvremote.WATCHER, tvremote.CALENDAR])
+        self.assertEqual(remote.read_command()["action"], "pause")
+
 
 if __name__ == "__main__":
     unittest.main()

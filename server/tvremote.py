@@ -5,6 +5,7 @@ Run: python3 tvremote.py  (TVREMOTE_PORT)
 """
 import json
 import os
+import subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -12,6 +13,28 @@ import remote
 
 PAGE = Path(__file__).with_name("tvremote.html")
 MUSIC = remote.HOME / "music.json"
+WATCHER = "kindle-wall-tvwatch.service"  # shows the board when the Chromecast wakes
+CALENDAR = "kindle-wall-fetch.timer"  # reads the calendar with AI every 3 hours
+
+
+def systemctl(*args: str) -> subprocess.CompletedProcess:
+    """One `systemctl --user` call."""
+    return subprocess.run(["systemctl", "--user", *args], capture_output=True, text=True, timeout=20, check=False)
+
+
+def paused() -> bool:
+    """True while the board does not start by itself."""
+    return systemctl("is-enabled", WATCHER).stdout.strip() != "enabled"
+
+
+def hold(on: bool) -> bool:
+    """Pause (or restart) the auto-start and the calendar reading; it stays so when the Pi restarts."""
+    for unit in (WATCHER, CALENDAR):
+        if systemctl("disable" if on else "enable", "--now", unit).returncode:
+            return False
+    if on:
+        remote.send("pause")
+    return True
 
 
 def shows() -> list[dict]:
@@ -24,12 +47,14 @@ def shows() -> list[dict]:
 
 def overview() -> dict:
     """What the page needs: the shows and where the TV is."""
-    return {"shows": shows(), "now": remote.read_state()}
+    return {"shows": shows(), "now": remote.read_state(), "paused": paused()}
 
 
 def act(body: dict) -> bool:
     """Run one button press; a show must be one we know."""
     action, video = str(body.get("action", "")), str(body.get("id", ""))
+    if action in ("hold", "release"):
+        return hold(action == "hold")
     if action == "play" and video not in {show["id"] for show in shows()}:
         return False
     return remote.send(action, video)
