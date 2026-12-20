@@ -37,6 +37,9 @@ h2{margin-bottom:8px}
 #week,#chart{height:276px;width:100%}
 .ev,.news,.town{border:0}.ev{line-height:68px}.news{padding:0 0 14px}.news p{line-height:35px;max-height:70px}.news em{margin-bottom:2px}.town{padding:0 0 14px}
 footer{align-self:center}
+/* readable on every sky */
+.ev span,.ev i,#date,footer b,svg .dim,#week svg .dim{color:#e3ecff;fill:#e3ecff}.ev svg,.news em,.town span,svg .wet,#week svg .wet{color:#cdeeff;fill:#cdeeff}
+#stage{text-shadow:0 1px 3px #0006}.gold{text-shadow:none}
 </style></head><body>
 <div id="stage"><svg id="sky" width="1920" height="1080"></svg>
 <section id="hero"><div id="clock"></div><div id="date"></div><div class="big"><div id="temp"></div><div id="icon"></div></div><div id="chips"><div id="facts"></div><span class="chip" id="song" hidden></span></div></section>
@@ -139,7 +142,7 @@ async function load() {
 }
 // sky top, sky bottom, far hills, city: one set per amount of daylight
 const LIGHT = {night: ["#0a1130", "#2a3d80", "#34478a", "#050a1c"], dawn: ["#23305e", "#d98b6a", "#8a5f86", "#1d1430"],
-  day: ["#245a99", "#6fa6d6", "#8fb4d8", "#163a63"], dusk: ["#1c2250", "#c4566f", "#7a4a7c", "#190f2b"]};
+  day: ["#1d4e86", "#5990c4", "#8fb4d8", "#163a63"], dusk: ["#1c2250", "#c4566f", "#7a4a7c", "#190f2b"]};
 let sunTimes = ["08:00", "16:30"];
 function phase(now, rise, set) {
   const minutes = t => +t.slice(0, 2) * 60 + +t.slice(3, 5), m = minutes(now);
