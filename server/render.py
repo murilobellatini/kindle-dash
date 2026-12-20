@@ -35,9 +35,9 @@ def icon(name: str, size: int) -> str:
 
 
 def rain_lines(chance: int, mm: float) -> str:
-    """Millimetres only; "dry" when nothing falls."""
+    """Millimetres only; "0 mm" when nothing falls."""
     if not (chance or mm):
-        return '<small class="dry">dry</small>'
+        return "<small>0 mm</small>"
     return f"<small>{weather.millimetres(mm)}</small>"
 
 
