@@ -41,16 +41,44 @@ def rss_titles(xml: bytes, count: int) -> list[str]:
     return [item.findtext("title", "").strip() for item in ElementTree.fromstring(xml).iter("item")][:count]
 
 
+GLOOM = (
+    "kill", "dead", "death", "die", "dies", "murder", "attack", "war ", "bomb", "shoot", "shot", "crash", "fire", "flood",
+    "terror", "crisis", "crime", "arrest", "stab", "rape", "abuse", "victim", "injur", "threat", "strike", "scandal",
+    "fraud", "cuts", "layoff", "recession", "inflation", "collapse", "missing", "drown", "explosion", "hostage", "trial",
+    "tot", "tod ", "stirbt", "getötet", "mord", "angriff", "krieg", "unfall", "brand", "messer", "festnahme", "opfer",
+    "gewalt", "razzia", "pleite", "streik", "krise", "verletzt", "leiche", "polizei", "prozess", "anschlag",
+    "morre", "morte", "mort", "assassin", "ataque", "guerra", "acidente", "incêndio", "preso", "prisão", "tiro",
+    "fogo", "condena", "interdi", "cobranças", "indevid", "obdachlos", "säge", "fällen", "struggle", "strain", "tax",
+    "problem", "warn", "danger", "gefahr", "warnung", "sorge", "kritik", "klage", "streit", "stau", "sperrung", "ausfall",
+    "crime", "violência", "vítima", "ferido", "tragédia", "roubo", "operação", "denúncia", "corrupção", "polícia",
+)
+
+
+GOOD = (
+    "win", "won", "wins", "record", "new", "open", "launch", "festival", "award", "prize", "love", "happy", "best", "free",
+    "help", "rescue", "saved", "grow", "success", "celebrat", "welcome", "gift", "hope", "wonder", "discover", "cure",
+    "eröffn", "neu", "sieg", "gewinn", "preis", "fest", "freude", "rettet", "hilft", "erfolg", "rekord", "wunder", "schön",
+    "vence", "venceu", "ganha", "recorde", "inaugura", "festa", "prêmio", "campe", "sucesso", "alegria", "solidari", "melhor",
+)
+
+
+def is_gloomy(title: str) -> bool:
+    """True when a headline carries bad news (death, crime, war, accidents, money trouble)."""
+    low = f" {title.lower()} "
+    return any(word in low for word in GLOOM)
+
+
 def real_news(titles: list[str]) -> list[str]:
-    """Headlines without the daily summary entry."""
-    return [t for t in titles if not any(word in t for word in DIGEST)]
+    """Headlines without the daily summary entry and without bad news."""
+    calm = [t for t in titles if not any(word in t for word in DIGEST) and not is_gloomy(t)]
+    return sorted(calm, key=lambda t: not any(word in t.lower() for word in GOOD))
 
 
 def feed_news(url: str, count: int = 1) -> list[str]:
     """Headlines of an RSS feed; none when it cannot be read."""
     try:
         with urllib.request.urlopen(url, timeout=20) as reply:
-            return real_news(rss_titles(reply.read(), 10))[:count]
+            return real_news(rss_titles(reply.read(), 40))[:count]
     except (OSError, ElementTree.ParseError):
         return []
 

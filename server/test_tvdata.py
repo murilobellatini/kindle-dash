@@ -39,6 +39,10 @@ class TvDataTest(unittest.TestCase):
         self.assertEqual(tvdata.countdown([{"date": "2026-12-23", "title": "Checkin Flight"}], TODAY)["days"], 3)
         self.assertIsNone(tvdata.countdown([], TODAY))
 
+    def test_bad_news_is_dropped(self) -> None:
+        titles = ["Man killed in crash on A9", "Neue Parkanlage eröffnet", "Polizei sucht Zeugen", "Cidade inaugura biblioteca"]
+        self.assertEqual(tvdata.real_news(titles), ["Neue Parkanlage eröffnet", "Cidade inaugura biblioteca"])
+
 
 if __name__ == "__main__":
     unittest.main()
