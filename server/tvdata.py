@@ -15,7 +15,7 @@ LAT, LON = 48.137, 11.575
 HOURLY = (f"https://api.open-meteo.com/v1/forecast?latitude={LAT}&longitude={LON}&timezone=auto&forecast_days=7"
           "&hourly=temperature_2m,precipitation_probability,precipitation"
           "&daily=sunrise,sunset,weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum")
-NEWS = "https://www.tagesschau.de/api2u/homepage"
+NEWS = "https://feeds.thelocal.com/rss/de"  # Germany, in English, for people who moved there
 MUNICH = "https://rss.sueddeutsche.de/rss/Muenchen"
 BRAZIL = "https://g1.globo.com/rss/g1/"
 OLYMPIAPARK = "https://www.olympiapark.de/de/veranstaltungen-tickets"
@@ -130,9 +130,8 @@ def build(now: dt.datetime) -> dict:
     """Everything on the board for this moment."""
     forecast = weather.fetch(LAT, LON)
     data = download(HOURLY)
-    germany = real_news([item.get("title", "") for item in optional(NEWS).get("news", [])])[:1]
     news = [{"where": where, "title": title} for where, titles in
-            (("Munich", feed_news(MUNICH)), ("Germany", germany), ("Brasil", feed_news(BRAZIL))) for title in titles]
+            (("Munich", feed_news(MUNICH)), ("Germany", feed_news(NEWS)), ("Brasil", feed_news(BRAZIL))) for title in titles]
     events = read("events.json")
     words, author = quote.today(now.date())
     day = 8 <= now.hour < 17
