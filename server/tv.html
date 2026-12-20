@@ -30,11 +30,18 @@ footer{align-self:start;font-style:normal;text-shadow:0 2px 8px #000}
 #chips{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #facts{display:grid;grid-template-columns:repeat(4,176px);gap:12px}#facts .chip{justify-content:center}
 #song{max-width:740px;overflow:hidden;text-overflow:ellipsis}
+/* no boxes: a thin line and air */
+#stage{padding:48px 64px;column-gap:72px;row-gap:28px;grid-template-rows:106px 342px 396px 68px}
+.card{background:none;box-shadow:none;border:0;border-radius:0;padding:20px 0 0;overflow:visible;border-top:1px solid #ffffff45}
+h2{margin-bottom:8px}
+#week,#chart{height:276px;width:100%}
+.ev,.news,.town{border:0}.ev{line-height:68px}.news{padding:0 0 14px}.news p{line-height:35px;max-height:70px}.news em{margin-bottom:2px}.town{padding:0 0 14px}
+footer{align-self:center}
 </style></head><body>
 <div id="stage"><svg id="sky" width="1920" height="1080"></svg>
 <section id="hero"><div id="clock"></div><div id="date"></div><div class="big"><div id="temp"></div><div id="icon"></div></div><div id="chips"><div id="facts"></div><span class="chip" id="song" hidden></span></div></section>
-<section class="card" id="weekbox"><h2 data-i="cal">7 days</h2><svg id="week" viewBox="0 0 1166 280"></svg></section>
-<section class="card" id="hoursbox"><h2 data-i="drop">Next 12 hours</h2><svg id="chart" viewBox="0 0 542 280"></svg></section>
+<section class="card" id="weekbox"><h2 data-i="cal">7 days</h2><svg id="week" viewBox="0 0 1172 276"></svg></section>
+<section class="card" id="hoursbox"><h2 data-i="drop">Next 12 hours</h2><svg id="chart" viewBox="0 0 548 276"></svg></section>
 <section class="card" id="newsbox"><h2 data-i="news">News</h2><div id="news"></div></section>
 <section class="card" id="citybox"><h2 data-i="star">Events in Munich</h2><div id="city"></div></section>
 <div id="hidden"><div id="video"></div></div>
@@ -122,8 +129,8 @@ async function load() {
   $("icon").innerHTML = white(d.icon);
   $("facts").innerHTML = chip("feel", `Feels ${d.feels}°`) + chip("drop", `${d.rain}%`) + chip("sunup", d.sunrise) + chip("sundown", d.sunset);
   $("count").innerHTML = d.countdown ? chip("plane", `${d.countdown.days} days to ${safe(d.countdown.what)}`, "gold") : "";
-  graph("chart", pairs(d.hours), 542, 280, ["temp"]);
-  graph("week", d.days, 1166, 280, ["high", "low"]);
+  graph("chart", pairs(d.hours), 548, 276, ["temp"]);
+  graph("week", d.days, 1172, 276, ["high", "low"]);
   $("events").innerHTML = d.events.map(timed).map(e => `<div class="ev">${icon(kind(e.title))}<span>${safe(e.day)}</span><p>${safe(e.title)}</p><i>${safe(e.time)}</i></div>`).join("") || `<div class="none">Nothing planned</div>`;
   $("news").innerHTML = d.news.map(n => `<div class="news"><em>${n.where}</em><p>${safe(n.title)}</p></div>`).join("") || `<div class="none">No news right now</div>`;
   $("city").innerHTML = d.city.map(e => `<div class="town"><span>${safe(e.day)}${e.place ? " · " + safe(e.place) : ""}</span><p>${safe(e.title)}</p></div>`).join("") || `<div class="none">Nothing listed</div>`;
