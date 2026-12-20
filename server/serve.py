@@ -9,6 +9,7 @@ import threading
 import time
 from pathlib import Path
 
+import remote
 import tvdata
 
 HOME = Path.home() / ".config" / "kindle-wall"
@@ -23,7 +24,8 @@ TV_FILES = {"tv.html": "text/html; charset=utf-8", "tv.json": "application/json"
 
 def allowed(path: str, client: str, token: str) -> bool:
     """Only the exact secret path, only from a private address."""
-    return path in [f"/{token}/{name}" for name in ("dash.png", *TV_FILES)] and ipaddress.ip_address(client).is_private
+    names = ("dash.png", *TV_FILES, "cmd", "state")
+    return path in [f"/{token}/{name}" for name in names] and ipaddress.ip_address(client).is_private
 
 
 def battery_level(header: str | None) -> str:
@@ -74,13 +76,42 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_error(404)
             return
         name = self.path.rsplit("/", 1)[1]
+        if name == "cmd":
+            self.send_json(remote.read_command())
+            return
+        if name == "state":
+            self.send_error(405)
+            return
         if name in TV_FILES:
             if name == "tv.json":
                 refresh_board()
+                if not (HOME / "tv.json").exists():
+                    self.send_error(503)
+                    return
+                self.send_json({**json.loads((HOME / "tv.json").read_text()), "resume": remote.resume_point()})
+                return
             self.send_file((HERE if name == "tv.html" else HOME) / name, TV_FILES[name])
             return
         refresh(battery_level(self.headers.get("X-Battery")))
         self.send_file(PICTURE, "image/png")
+
+    def do_POST(self) -> None:  # noqa: N802
+        """The TV tells where it is in the show."""
+        size = int(self.headers.get("Content-Length") or 0)
+        if not allowed(self.path, self.client_address[0], self.token) or not self.path.endswith("/state") or size > 2000:
+            self.send_error(404)
+            return
+        self.send_response(204 if remote.save_state(self.rfile.read(size)) else 400)
+        self.end_headers()
+
+    def send_json(self, data: dict) -> None:
+        """One JSON answer."""
+        body = json.dumps(data).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def send_file(self, path: Path, kind: str) -> None:
         """One file, or "not ready" if it was never made."""

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TV remote</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;background:linear-gradient(#0a1130,#2a3d80);color:#f4f8ff;font:17px/1.3 -apple-system,"Roboto","Segoe UI",sans-serif;padding:max(18px,env(safe-area-inset-top)) 16px 28px}
+h1{font-size:22px;font-weight:600;margin-bottom:14px;display:flex;gap:10px;align-items:center}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#now{background:#ffffff14;border-radius:16px;padding:14px 16px;margin-bottom:14px;min-height:66px}
+#now small{display:block;color:#b4bed2;font-size:13px;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px}
+#keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+button{font:inherit;color:inherit;border:0;border-radius:14px;background:#ffffff1c;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+button:active,button:focus-visible{background:#ffffff3a;outline:2px solid #7fd1ff}
+#list{display:grid;gap:10px}
+#list button{flex-direction:row;justify-content:flex-start;gap:14px;padding:16px;font-size:17px;text-align:left}
+#list button.on{background:#ffc46b;color:#14193a}
+#msg{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#050a1c;padding:10px 18px;border-radius:20px;opacity:0;transition:opacity .2s}
+#msg.show{opacity:1}
+</style></head><body>
+<h1><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>TV remote</h1>
+<div id="now"><small>On the TV</small><span id="title">Nothing yet</span></div>
+<div id="keys">
+ <button data-do="resume"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Play</button>
+ <button data-do="pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>Pause</button>
+ <button data-do="next"><svg viewBox="0 0 24 24"><path d="M5 5l10 7-10 7zM19 5v14"/></svg>Next</button>
+ <button data-do="reload"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.200M20 4v5h-5"/></svg>Refresh</button>
+</div>
+<div id="list"></div>
+<div id="msg" role="status"></div>
+<script>
+const $ = id => document.getElementById(id);
+const safe = text => String(text).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+function say(text) { $("msg").textContent = text; $("msg").classList.add("show"); setTimeout(() => $("msg").classList.remove("show"), 1800); }
+async function press(body) {
+  const reply = await fetch("api/act", {method: "POST", body: JSON.stringify(body)});
+  say(reply.ok ? "Sent to the TV" : "Could not send");
+}
+async function load() {
+  const data = await (await fetch("api", {cache: "no-store"})).json();
+  const now = data.now;
+  $("title").textContent = now && now.title ? now.title : "Nothing yet";
+  $("list").innerHTML = data.shows.map(show => `<button data-id="${safe(show.id)}" class="${now && now.id === show.id ? "on" : ""}">
+    <svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>${safe(show.artist)}</button>`).join("");
+}
+document.addEventListener("click", event => {
+  const key = event.target.closest("button");
+  if (!key) return;
+  if (key.dataset.id) press({action: "play", id: key.dataset.id});
+  else press({action: key.dataset.do});
+  setTimeout(load, 6000);
+});
+load(); setInterval(load, 15000);
+</script></body></html>

@@ -24,3 +24,7 @@ The Kindle fetches hourly, 6:00 to 23:00, and sends `X-Battery`. The Pi firewall
 `server/tv.html` with `tvdata.py`, shown on the Chromecast. The version of 2026-12-20 is **option A** (git tag `tv-option-a`); later designs are compared against it. Only videos that allow embedding play on the page.
 
 The board starts by itself: `tvwatch.py` (user service `kindle-wall-tvwatch`) looks at the Chromecast every 30 s and shows the board when it has nothing running.
+
+## Phone remote
+
+`tvremote.py` (user service `tvremote`, port 3024, public path `/tv/` behind the Google login, tile "TV remote" in the hub). It leaves a command in `~/.config/kindle-wall/cmd.json`; the board looks every 4 s. The board reports where it is every 10 s (`player.json`), so after a restart it carries on from there (up to 12 h later).

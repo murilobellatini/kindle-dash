@@ -101,27 +101,52 @@ function graph(id, points, width, height, keys) {
 // three hours per column
 const pairs = hours => hours.filter((_, i) => i % 3 === 0).map((h, n) => ({name: `${h.hour}h`, temp: h.temp, mm: Math.round(hours.slice(3 * n, 3 * n + 3).reduce((sum, o) => sum + o.mm, 0) * 10) / 10}));
 document.querySelectorAll("h2[data-i]").forEach(h => h.insertAdjacentHTML("afterbegin", icon(h.dataset.i)));
-let player = null, songs = [], at = 0;
+let player = null, songs = [], at = 0, lastCommand = null;
 function show() {
   $("song").hidden = false;
   // the video's own title once the player knows it, the artist until then
   const title = player && player.getVideoData && player.getVideoData().title;
   $("song").innerHTML = icon("note") + `<span>${safe(title || songs[at].artist)}</span>`;
 }
-function step() {
-  at = (at + 1) % songs.length;
+function playSong(index) {
+  at = index % songs.length;
   show();
   player.loadVideoById(songs[at].id);
 }
+const step = () => playSong(at + 1);
+// where we are in the show, told to the Pi so the next start can carry on from here
+function report() {
+  if (!player || !player.getPlayerState || player.getPlayerState() !== YT.PlayerState.PLAYING) return;
+  const body = JSON.stringify({id: songs[at].id, at: Math.floor(player.getCurrentTime()), title: (player.getVideoData() || {}).title || ""});
+  fetch("state", {method: "POST", body}).catch(() => {});
+}
+// the phone remote leaves a command at the Pi; each new one is done once
+async function listen() {
+  try {
+    const command = await (await fetch("cmd", {cache: "no-store"})).json();
+    if (lastCommand === null) { lastCommand = command.seq; return; }
+    if (command.seq === lastCommand || !player) return;
+    lastCommand = command.seq;
+    const index = songs.findIndex(song => song.id === command.id);
+    if (command.action === "play" && index >= 0) playSong(index);
+    if (command.action === "next") step();
+    if (command.action === "pause") player.pauseVideo();
+    if (command.action === "resume") player.playVideo();
+    if (command.action === "reload") location.reload();
+  } catch (error) { /* the Pi is busy: look again later */ }
+}
 // one song after the other; a video that refuses to play here is skipped
-function music(list) {
+function music(list, resume) {
   if (songs.length || !list.length) return;
-  // the one marked "now" plays first, else a different one each time
-  const wanted = list.findIndex(song => song.now), start = wanted >= 0 ? wanted : Math.floor(Math.random() * list.length);
+  // order: where we stopped, else the one marked "now", else a different one each time
+  const stopped = resume ? list.findIndex(song => song.id === resume.id) : -1;
+  const wanted = list.findIndex(song => song.now);
+  const start = stopped >= 0 ? stopped : wanted >= 0 ? wanted : Math.floor(Math.random() * list.length);
   songs = [...list.slice(start), ...list.slice(0, start)];
   show();
   window.onYouTubeIframeAPIReady = () => {
-    player = new YT.Player("video", {width: 356, height: 200, videoId: songs[0].id, playerVars: {autoplay: 1, controls: 0, rel: 0, iv_load_policy: 3},
+    player = new YT.Player("video", {width: 356, height: 200, videoId: songs[0].id,
+      playerVars: {autoplay: 1, controls: 0, rel: 0, iv_load_policy: 3, start: stopped >= 0 ? resume.at : 0},
       events: {onReady: () => show(), onError: () => setTimeout(step, 1000), onStateChange: e => {
         if (e.data === YT.PlayerState.PLAYING) { show(); player.unloadModule("captions"); player.unloadModule("cc"); }
         if (e.data === YT.PlayerState.ENDED) step();
@@ -143,7 +168,7 @@ async function load() {
   $("news").innerHTML = d.news.map(n => `<div class="news"><em>${n.where}</em><p>${safe(n.title)}</p></div>`).join("") || `<div class="none">No news right now</div>`;
   $("city").innerHTML = d.city.map(e => `<div class="town"><span>${safe(e.day)}${e.place ? " · " + safe(e.place) : ""}</span><p>${safe(e.title)}</p></div>`).join("") || `<div class="none">Nothing listed</div>`;
   $("quote").innerHTML = `“${safe(d.quote)}”<b>${safe(d.author)}</b>`;
-  music(d.music);
+  music(d.music, d.resume);
 }
 // sky top, sky bottom, far hills, city: one set per amount of daylight
 const LIGHT = {night: ["#0a1130", "#2a3d80", "#34478a", "#050a1c"], dawn: ["#23305e", "#d98b6a", "#8a5f86", "#1d1430"],
@@ -180,6 +205,6 @@ function sky(at) {
     <rect width="1920" height="1080" fill="url(#skyg)"/>${stars}
     <path d="${alps}" fill="${hills}" opacity=".55" transform="translate(0 -72)"/><rect y="976" width="1920" height="104" fill="${town}"/><g fill="${town}" transform="translate(0 978) scale(1 .68) translate(0 -1080)">${[city].join("").split("z").filter(Boolean).map(d => `<path d="${d}z"/>`).join("")}</g>`; }
 sky(); setInterval(() => sky(), 600000);
-addEventListener("resize", fit); fit(); tick(); setInterval(tick, 5000); load(); setInterval(load, 600000);
+addEventListener("resize", fit); fit(); tick(); setInterval(tick, 5000); load(); setInterval(load, 600000); setInterval(listen, 4000); setInterval(report, 10000);
 </script>
 </body></html>

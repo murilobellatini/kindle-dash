@@ -10,6 +10,7 @@ class AllowedTest(unittest.TestCase):
     def test_allowed(self) -> None:
         self.assertTrue(serve.allowed("/abc/dash.png", "192.168.178.20", "abc"))
         self.assertTrue(serve.allowed("/abc/tv.html", "192.168.178.20", "abc"))
+        self.assertTrue(serve.allowed("/abc/cmd", "192.168.178.20", "abc"))
         self.assertFalse(serve.allowed("/abc/dash.png", "8.8.8.8", "abc"))
         self.assertFalse(serve.allowed("/wrong/dash.png", "192.168.178.20", "abc"))
         self.assertFalse(serve.allowed("/abc/../token", "192.168.178.20", "abc"))
