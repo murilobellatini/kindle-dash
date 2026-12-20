@@ -116,6 +116,8 @@ function music(list) {
 }
 async function load() {
   const d = await (await fetch("tv.json", {cache: "no-store"})).json();
+  sunTimes = [d.sunrise, d.sunset];
+  sky();
   $("temp").textContent = d.now + "°";
   $("icon").innerHTML = white(d.icon);
   $("facts").innerHTML = chip("feel", `Feels ${d.feels}°`) + chip("drop", `${d.rain}%`) + chip("sunup", d.sunrise) + chip("sundown", d.sunset);
@@ -128,8 +130,20 @@ async function load() {
   $("quote").innerHTML = `“${safe(d.quote)}”<b>${safe(d.author)}</b>`;
   music(d.music);
 }
-function sky() { const $ = id => document.getElementById(id); let stars = ""; const hour = +new Date().toLocaleTimeString("en-GB", {hour: "2-digit", timeZone: "Europe/Berlin"}), day = hour >= 8 && hour < 16;
-  for (let i = 0; i < (day ? 0 : 70); i++) stars += `<circle cx="${(i * 397 + 83) % 1920}" cy="${(i * 211 + 17) % 560}" r="${i % 5 ? 1.3 : 2.2}" fill="#fff" opacity="${.25 + (i % 4) * .12}"/>`;
+// sky top, sky bottom, far hills, city: one set per amount of daylight
+const LIGHT = {night: ["#0a1130", "#2a3d80", "#34478a", "#050a1c"], dawn: ["#23305e", "#d98b6a", "#8a5f86", "#1d1430"],
+  day: ["#245a99", "#6fa6d6", "#8fb4d8", "#163a63"], dusk: ["#1c2250", "#c4566f", "#7a4a7c", "#190f2b"]};
+let sunTimes = ["08:00", "16:30"];
+function phase(now, rise, set) {
+  const minutes = t => +t.slice(0, 2) * 60 + +t.slice(3, 5), m = minutes(now);
+  if (Math.abs(m - minutes(rise)) <= 45) return "dawn";
+  if (Math.abs(m - minutes(set)) <= 45) return "dusk";
+  return m > minutes(rise) && m < minutes(set) ? "day" : "night";
+}
+function sky(at) {
+  const light = phase(at || new Date().toLocaleTimeString("en-GB", {timeZone: "Europe/Berlin"}), ...sunTimes), [high, low, hills, town] = LIGHT[light];
+  let stars = "";
+  for (let i = 0; i < (light === "night" ? 70 : 0); i++) stars += `<circle cx="${(i * 397 + 83) % 1920}" cy="${(i * 211 + 17) % 560}" r="${i % 5 ? 1.3 : 2.2}" fill="#fff" opacity="${.25 + (i % 4) * .12}"/>`;
   const B = 1080, box = (x, w, h) => `M${x} ${B}v${-h}h${w}v${h}z`;
   const gable = (x, w, h, r) => `M${x} ${B}v${-h}l${w / 2} ${-r}l${w / 2} ${r}v${h}z`;
   // Frauenkirche: two brick towers with their onion-shaped green domes, and the long roof
@@ -147,10 +161,10 @@ function sky() { const $ = id => document.getElementById(id); let stars = ""; co
   const houses = []; for (let x = 0, i = 0; x < 1920; x += 46, i++) houses.push(gable(x, 46, 18 + (i * 13) % 17, 8 + (i * 7) % 11));
   const city = houses.join("") + frau(96) + frau(160) + box(130, 30, 52) + peter(330) + rathaus(520) + theatiner(960) + siegestor(1300) + olympia(1800);
   const alps = `M0 ${B}V1016l120-30 90 18 130-44 110 40 90-20 150 34 120-46 100 36 160-30 120 24 140-44 110 34 130-22 140 30 110-26 90 16V${B}z`;
-  $("sky").innerHTML = `<defs><linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${day ? '#2c66ab' : '#0a1130'}"/><stop offset="1" stop-color="${day ? '#8fbbe0' : '#2a3d80'}"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#dbe6ff" stop-opacity=".7"/><stop offset="1" stop-color="#dbe6ff" stop-opacity="0"/></radialGradient></defs>
+  $("sky").innerHTML = `<defs><linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${high}"/><stop offset="1" stop-color="${low}"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#dbe6ff" stop-opacity=".7"/><stop offset="1" stop-color="#dbe6ff" stop-opacity="0"/></radialGradient></defs>
     <rect width="1920" height="1080" fill="url(#skyg)"/>${stars}
-    <path d="${alps}" fill="#34478a" opacity=".55"/><g fill="#050a1c">${[city].join("").split("z").filter(Boolean).map(d => `<path d="${d}z"/>`).join("")}</g>`; }
-sky(); setInterval(sky, 600000);
+    <path d="${alps}" fill="${hills}" opacity=".55"/><g fill="${town}">${[city].join("").split("z").filter(Boolean).map(d => `<path d="${d}z"/>`).join("")}</g>`; }
+sky(); setInterval(() => sky(), 600000);
 addEventListener("resize", fit); fit(); tick(); setInterval(tick, 5000); load(); setInterval(load, 600000);
 </script>
 </body></html>
