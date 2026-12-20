@@ -22,3 +22,5 @@ The Kindle fetches hourly, 6:00 to 23:00, and sends `X-Battery`. The Pi firewall
 ## TV board
 
 `server/tv.html` with `tvdata.py`, shown on the Chromecast. The version of 2026-12-20 is **option A** (git tag `tv-option-a`); later designs are compared against it. Only videos that allow embedding play on the page.
+
+The board starts by itself: `tvwatch.py` (user service `kindle-wall-tvwatch`) looks at the Chromecast every 30 s and shows the board when it has nothing running.
