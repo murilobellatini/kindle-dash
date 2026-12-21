@@ -14,6 +14,7 @@ import remote
 PAGE = Path(__file__).with_name("tvremote.html")
 SKYLINE = Path(__file__).with_name("skyline.js")
 MUSIC = remote.HOME / "music.json"
+CATT_PYTHON = Path.home() / ".local/share/catt-venv/bin/python"
 WATCHER = "kindle-wall-tvwatch.service"  # shows the board when the Chromecast wakes
 CALENDAR = "kindle-wall-fetch.timer"  # reads the calendar with AI every 3 hours
 
@@ -58,6 +59,8 @@ def act(body: dict) -> bool:
         return hold(action == "hold")
     if action == "play" and video not in {show["id"] for show in shows()}:
         return False
+    if action == "play":  # the one button that may switch the TV on
+        subprocess.Popen([str(CATT_PYTHON), str(Path(__file__).with_name("tvwatch.py")), "--now"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return remote.send(action, video)
 
 

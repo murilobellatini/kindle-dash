@@ -8,9 +8,14 @@ IDLE_APPS = {None, "", "E8C28D3C"}  # nothing running, or the Chromecast's own i
 EVERY = 30  # seconds between looks
 
 
-def should_show(app_id: str | None) -> bool:
-    """True when the Chromecast has nothing of its own running."""
-    return app_id in IDLE_APPS
+BOARD_APP = "84912283"  # DashCast, the app that shows the board
+
+
+def should_show(app_id: str | None, stand_by: bool | None = False, tv_here: bool | None = True) -> bool:
+    """True when the TV is on, showing the Chromecast, and nothing of its own runs.
+
+    A sleeping Chromecast or a TV on another input is never woken up."""
+    return app_id in IDLE_APPS and stand_by is not True and tv_here is not False
 
 
 def show_board(cast) -> None:
@@ -22,13 +27,14 @@ def show_board(cast) -> None:
     dash.load_url(BOARD.format(token=token), force=True)
 
 
-def look() -> None:
-    """One look: connect, and show the board if the Chromecast is idle."""
+def look(force: bool = False) -> None:
+    """One look: show the board if the TV is on and idle (or when forced by the remote button)."""
     import pychromecast
     cast = pychromecast.get_chromecast_from_host(HOST)
     try:
         cast.wait(timeout=15)
-        if should_show(cast.status.app_id):
+        status = cast.status
+        if force and status.app_id != BOARD_APP or should_show(status.app_id, status.is_stand_by, status.is_active_input):
             show_board(cast)
             time.sleep(5)
     finally:
@@ -46,4 +52,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    look(force=True) if "--now" in sys.argv else main()
