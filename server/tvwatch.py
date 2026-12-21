@@ -18,13 +18,13 @@ def should_show(app_id: str | None, stand_by: bool | None = False, tv_here: bool
     return app_id in IDLE_APPS and stand_by is not True and tv_here is not False
 
 
-def show_board(cast) -> None:
-    """Open the board page on the Chromecast."""
+def show_board(cast, quiet: bool = False) -> None:
+    """Open the board page on the Chromecast (quiet: without starting the music)."""
     from pychromecast.controllers.dashcast import DashCastController
     token = (Path.home() / ".config/kindle-wall/token").read_text().strip()
     dash = DashCastController()
     cast.register_handler(dash)
-    dash.load_url(BOARD.format(token=token), force=True)
+    dash.load_url(BOARD.format(token=token) + ("?quiet" if quiet else ""), force=True)
 
 
 _last = None
@@ -39,7 +39,7 @@ def log(line: str, only_if_new: bool = False) -> None:
     print(f"{time.strftime('%d %H:%M:%S')} {line}", flush=True)
 
 
-def look(force: bool = False) -> None:
+def look(force: bool = False, quiet: bool = False) -> None:
     """One look: show the board if the TV is on and idle (or when forced by the remote button)."""
     import pychromecast
     cast = pychromecast.get_chromecast_from_host(HOST)
@@ -47,10 +47,13 @@ def look(force: bool = False) -> None:
         cast.wait(timeout=15)
         status = cast.status
         seen = (status.app_id, status.is_stand_by, status.is_active_input)
-        show = force and status.app_id != BOARD_APP or should_show(*seen)
+        show = force or should_show(*seen)
         log(f"app={seen[0]} standby={seen[1]} input={seen[2]} -> {'CAST board' if show else 'leave alone'}" + (" (remote)" if force else ""), only_if_new=not show)
         if show:
-            show_board(cast)
+            if force and status.app_id == BOARD_APP:
+                cast.quit_app()  # a board left running while the TV slept: start it fresh
+                time.sleep(2)
+            show_board(cast, quiet)
             time.sleep(5)
     finally:
         cast.disconnect()
@@ -68,4 +71,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     import sys
-    look(force=True) if "--now" in sys.argv else main()
+    look(force=True, quiet="--quiet" in sys.argv) if "--now" in sys.argv else main()

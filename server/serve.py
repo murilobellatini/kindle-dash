@@ -25,7 +25,7 @@ TV_FILES = {"tv.html": "text/html; charset=utf-8", "tv.json": "application/json"
 def allowed(path: str, client: str, token: str) -> bool:
     """Only the exact secret path, only from a private address."""
     names = ("dash.png", *TV_FILES, "cmd", "state")
-    return path in [f"/{token}/{name}" for name in names] and ipaddress.ip_address(client).is_private
+    return path.split("?")[0] in [f"/{token}/{name}" for name in names] and ipaddress.ip_address(client).is_private
 
 
 def battery_level(header: str | None) -> str:
@@ -77,7 +77,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not allowed(self.path, self.client_address[0], self.token):
             self.send_error(404)
             return
-        name = self.path.rsplit("/", 1)[1]
+        name = self.path.split("?")[0].rsplit("/", 1)[1]
         if name == "cmd":
             self.send_json(remote.read_command())
             return

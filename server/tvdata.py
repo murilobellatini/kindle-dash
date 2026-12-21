@@ -2,6 +2,7 @@
 import datetime as dt
 import json
 import re
+import sys
 import urllib.request
 from xml.etree import ElementTree
 from pathlib import Path
@@ -18,7 +19,7 @@ HOURLY = (f"https://api.open-meteo.com/v1/forecast?latitude={LAT}&longitude={LON
 NEWS = "https://feeds.thelocal.com/rss/de"  # Germany, in English, for people who moved there
 MUNICH = "https://rss.sueddeutsche.de/rss/Muenchen"
 BRAZIL = "https://g1.globo.com/rss/g1/"
-OLYMPIAPARK = "https://www.olympiapark.de/de/veranstaltungen-tickets"
+OLYMPIAPARK = "https://www.olympiapark.de/de/veranstaltungen"
 DIGEST = ("News-Überblick", "Nachrichten des Tages")  # the daily summary entry says nothing
 
 
@@ -108,9 +109,13 @@ def munich_events(today: dt.date) -> list[dict]:
     """What is on at the Olympiapark; nothing when the page cannot be read."""
     try:
         with urllib.request.urlopen(OLYMPIAPARK, timeout=20) as reply:
-            return city_events(reply.read().decode("utf-8", "ignore"), today)
-    except OSError:
+            found = city_events(reply.read().decode("utf-8", "ignore"), today)
+    except OSError as error:
+        print(f"city events: page not read ({error})", file=sys.stderr)  # lands in the journal
         return []
+    if not found:
+        print("city events: page read but nothing found, did it change?", file=sys.stderr)
+    return found
 
 
 def week_days(daily: dict) -> list[dict]:

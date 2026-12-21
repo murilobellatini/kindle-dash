@@ -156,7 +156,7 @@ function music(list, resume) {
   show();
   window.onYouTubeIframeAPIReady = () => {
     player = new YT.Player("video", {width: 356, height: 200, videoId: songs[0].id,
-      playerVars: {autoplay: 1, controls: 0, rel: 0, iv_load_policy: 3, start: stopped >= 0 ? resume.at : 0},
+      playerVars: {autoplay: /quiet/.test(location.search) ? 0 : 1, controls: 0, rel: 0, iv_load_policy: 3, start: stopped >= 0 ? resume.at : 0},
       events: {onReady: () => show(), onError: () => setTimeout(step, 1000), onStateChange: e => {
         if (e.data === YT.PlayerState.PLAYING) { show(); player.unloadModule("captions"); player.unloadModule("cc"); }
         if (e.data === YT.PlayerState.ENDED) step();
