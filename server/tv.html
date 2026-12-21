@@ -104,7 +104,7 @@ function graph(id, points, width, height, keys) {
 // three hours per column
 const pairs = hours => hours.filter((_, i) => i % 3 === 0).map((h, n) => ({name: `${h.hour}h`, temp: h.temp, mm: Math.round(hours.slice(3 * n, 3 * n + 3).reduce((sum, o) => sum + o.mm, 0) * 10) / 10}));
 document.querySelectorAll("h2[data-i]").forEach(h => h.insertAdjacentHTML("afterbegin", icon(h.dataset.i)));
-let player = null, songs = [], at = 0, lastCommand = null, view = "hidden";
+let pendingPlay = null, player = null, songs = [], at = 0, lastCommand = null, view = "hidden";
 document.body.appendChild($("hidden")); // outside the scaled stage, so it is sized in real screen pixels
 function cycleView() { view = {hidden: "pip", pip: "full", full: "hidden"}[view]; document.body.className = view === "hidden" ? "" : view;
   const [w, h] = view === "full" ? [innerWidth, innerHeight] : [Math.round(560 * innerWidth / 1920), Math.round(315 * innerWidth / 1920)];
@@ -133,7 +133,11 @@ function report() {
 async function listen() {
   try {
     const command = await (await fetch("cmd", {cache: "no-store"})).json();
-    if (lastCommand === null) { lastCommand = command.seq; return; }
+    if (lastCommand === null) {  // a fresh board: obey a play pressed in the last minute, ignore old ones
+      lastCommand = command.seq;
+      if (command.action === "play" && Date.now() * 1e6 - command.seq < 60e9) pendingPlay = command.id;
+      return;
+    }
     if (command.seq === lastCommand || !player) return;
     lastCommand = command.seq;
     const index = songs.findIndex(song => song.id === command.id);
@@ -157,7 +161,7 @@ function music(list, resume) {
   window.onYouTubeIframeAPIReady = () => {
     player = new YT.Player("video", {width: 356, height: 200, videoId: songs[0].id,
       playerVars: {autoplay: /quiet/.test(location.search) ? 0 : 1, controls: 0, rel: 0, iv_load_policy: 3, start: stopped >= 0 ? resume.at : 0},
-      events: {onReady: () => show(), onError: () => setTimeout(step, 1000), onStateChange: e => {
+      events: {onReady: () => { show(); const wanted = songs.findIndex(song => song.id === pendingPlay); pendingPlay = null; if (wanted > 0) playSong(wanted); }, onError: () => setTimeout(step, 1000), onStateChange: e => {
         if (e.data === YT.PlayerState.PLAYING) { show(); player.unloadModule("captions"); player.unloadModule("cc"); }
         if (e.data === YT.PlayerState.ENDED) step();
       }}});

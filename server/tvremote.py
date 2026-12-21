@@ -63,7 +63,7 @@ def act(body: dict) -> bool:
     if action == "play" and video not in {show["id"] for show in shows()}:
         return False
     if action in ("play", "start"):  # the only buttons that may switch the TV on
-        subprocess.Popen([str(CATT_PYTHON), str(Path(__file__).with_name("tvwatch.py")), "--now"] + (["--quiet"] if action == "start" else []), stdout=None, stderr=None)
+        subprocess.Popen([str(CATT_PYTHON), str(Path(__file__).with_name("tvwatch.py")), "--now"] + (["--quiet", "--restart"] if action == "start" else []), stdout=None, stderr=None)
     return True if action == "start" else remote.send(action, video)
 
 
