@@ -6,6 +6,7 @@ Run: python3 tvremote.py  (TVREMOTE_PORT)
 import json
 import os
 import subprocess
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -55,6 +56,7 @@ def overview() -> dict:
 def act(body: dict) -> bool:
     """Run one button press; a show must be one we know."""
     action, video = str(body.get("action", "")), str(body.get("id", ""))
+    print(f"{time.strftime('%d %H:%M:%S')} button {action} {video}", flush=True)  # lands in the journal
     if action in ("hold", "release"):
         return hold(action == "hold")
     if action == "play" and video not in {show["id"] for show in shows()}:
