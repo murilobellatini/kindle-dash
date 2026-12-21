@@ -8,6 +8,7 @@ from xml.etree import ElementTree
 from pathlib import Path
 
 import quote
+import check_songs
 import render
 import weather
 
@@ -175,5 +176,5 @@ def build(now: dt.datetime) -> dict:
         "hours": next_hours(data, now),
         "days": week_days(data["daily"]), "news": news, "city": munich_events(now.date()),
         "events": upcoming(events, now.date()), "countdown": countdown(events, now.date()),
-        "quote": words, "author": author, "music": read("music.json"),
+        "quote": words, "author": author, "music": check_songs.playable(read("music.json")),
     }

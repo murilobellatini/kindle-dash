@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 import remote
+import check_songs
 import tvdata
 
 HOME = Path.home() / ".config" / "kindle-wall"
@@ -62,6 +63,7 @@ def refresh_board() -> None:
         fresh = path.exists() and time.time() - path.stat().st_mtime < MAX_AGE - 60
         if fresh and not (music.exists() and music.stat().st_mtime > path.stat().st_mtime):
             return
+        check_songs.start_in_background()  # new songs are tested before the TV may play them
         try:
             path.write_text(json.dumps(tvdata.build(dt.datetime.now())))
         except (OSError, ValueError, KeyError) as error:
