@@ -27,6 +27,18 @@ def show_board(cast) -> None:
     dash.load_url(BOARD.format(token=token), force=True)
 
 
+_last = None
+
+
+def log(line: str, only_if_new: bool = False) -> None:
+    """Print a timestamped line; quiet repeats of the same state are skipped."""
+    global _last
+    if only_if_new and line == _last:
+        return
+    _last = line
+    print(f"{time.strftime('%d %H:%M:%S')} {line}", flush=True)
+
+
 def look(force: bool = False) -> None:
     """One look: show the board if the TV is on and idle (or when forced by the remote button)."""
     import pychromecast
@@ -34,7 +46,10 @@ def look(force: bool = False) -> None:
     try:
         cast.wait(timeout=15)
         status = cast.status
-        if force and status.app_id != BOARD_APP or should_show(status.app_id, status.is_stand_by, status.is_active_input):
+        seen = (status.app_id, status.is_stand_by, status.is_active_input)
+        show = force and status.app_id != BOARD_APP or should_show(*seen)
+        log(f"app={seen[0]} standby={seen[1]} input={seen[2]} -> {'CAST board' if show else 'leave alone'}" + (" (remote)" if force else ""), only_if_new=not show)
+        if show:
             show_board(cast)
             time.sleep(5)
     finally:
@@ -47,7 +62,7 @@ def main() -> None:
         try:
             look()
         except Exception as error:  # off, asleep or network hiccup: try again later
-            print(f"{time.strftime('%H:%M')} {type(error).__name__}", flush=True)
+            log(f"unreachable ({type(error).__name__})", only_if_new=True)
         time.sleep(EVERY)
 
 
