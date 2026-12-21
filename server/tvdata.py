@@ -17,11 +17,15 @@ LAT, LON = 48.137, 11.575
 HOURLY = (f"https://api.open-meteo.com/v1/forecast?latitude={LAT}&longitude={LON}&timezone=auto&forecast_days=7"
           "&hourly=temperature_2m,precipitation_probability,precipitation"
           "&daily=sunrise,sunset,weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum")
-NEWS = "https://feeds.thelocal.com/rss/de"  # Germany, in English, for people who moved there
-MUNICH = "https://rss.sueddeutsche.de/rss/Muenchen"
-BRAZIL = "https://g1.globo.com/rss/g1/"
+# Feeds per region. "good" feeds only publish good news (used first, no word filter);
+# "plain" feeds are normal news, kept only if they pass the word filter.
+NEWS = {"good": [], "plain": ["https://www.deutschland.de/en/rss.xml", "https://www.thelocal.de/feed/"]}  # Germany, English
+MUNICH = {"good": [], "plain": ["https://www.merkur.de/muenchen/rssfeed.rdf", "https://www.tz.de/muenchen/rssfeed.rdf",
+                                "https://rss.sueddeutsche.de/rss/Muenchen"]}
+BRAZIL = {"good": ["https://www.sonoticiaboa.com.br/feed/"],
+          "plain": ["https://g1.globo.com/rss/g1/turismo-e-viagem/", "https://g1.globo.com/rss/g1/ciencia-e-saude/"]}
 OLYMPIAPARK = "https://www.olympiapark.de/de/veranstaltungen"
-DIGEST = ("News-Überblick", "Nachrichten des Tages")  # the daily summary entry says nothing
+DIGEST = ("News-Überblick", "Nachrichten des Tages", "Today in Germany")  # the daily summary entry says nothing
 
 
 def download(url: str) -> dict:
@@ -76,13 +80,21 @@ def real_news(titles: list[str]) -> list[str]:
     return sorted(calm, key=lambda t: not any(word in t.lower() for word in GOOD))
 
 
-def feed_news(url: str, count: int = 1) -> list[str]:
-    """Headlines of an RSS feed; none when it cannot be read."""
+def feed_titles(url: str) -> list[str]:
+    """Raw headlines of an RSS feed; none when it cannot be read."""
     try:
-        with urllib.request.urlopen(url, timeout=20) as reply:
-            return real_news(rss_titles(reply.read(), 40))[:count]
+        request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(request, timeout=20) as reply:
+            return rss_titles(reply.read(), 40)
     except (OSError, ElementTree.ParseError):
         return []
+
+
+def feed_news(region: dict, count: int = 1) -> list[str]:
+    """Headlines for a region: good-news feeds first, then filtered normal news (both pass the word filter)."""
+    good = [t for url in region["good"] for t in feed_titles(url) if not is_gloomy(t)]  # the safety net applies here too
+    plain = real_news([t for url in region["plain"] for t in feed_titles(url)])
+    return (good + plain)[:count]
 
 
 def city_events(page: str, today: dt.date, count: int = 4) -> list[dict]:
