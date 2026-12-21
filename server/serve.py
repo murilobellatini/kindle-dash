@@ -58,7 +58,9 @@ def refresh_board() -> None:
     """Rewrite the TV board's data if it is stale; keep the old one if that fails."""
     path = HOME / "tv.json"
     with LOCK:
-        if path.exists() and time.time() - path.stat().st_mtime < MAX_AGE - 60:
+        music = HOME / "music.json"  # a changed song list must reach the TV at once
+        fresh = path.exists() and time.time() - path.stat().st_mtime < MAX_AGE - 60
+        if fresh and not (music.exists() and music.stat().st_mtime > path.stat().st_mtime):
             return
         try:
             path.write_text(json.dumps(tvdata.build(dt.datetime.now())))
