@@ -20,8 +20,8 @@ HOURLY = (f"https://api.open-meteo.com/v1/forecast?latitude={LAT}&longitude={LON
 # Feeds per region. "good" feeds only publish good news (used first, no word filter);
 # "plain" feeds are normal news, kept only if they pass the word filter.
 NEWS = {"good": [], "plain": ["https://www.deutschland.de/en/rss.xml", "https://www.thelocal.de/feed/"]}  # Germany, English
-MUNICH = {"good": [], "plain": ["https://www.merkur.de/muenchen/rssfeed.rdf", "https://www.tz.de/muenchen/rssfeed.rdf",
-                                "https://rss.sueddeutsche.de/rss/Muenchen"]}
+MUNICH = {"good": [], "plain": ["https://rss.sueddeutsche.de/rss/Muenchen",
+                                "https://www.merkur.de/lokales/muenchen/rssfeed.rdf"]}  # SZ is mostly culture, first
 BRAZIL = {"good": ["https://www.sonoticiaboa.com.br/feed/"],
           "plain": ["https://g1.globo.com/rss/g1/turismo-e-viagem/", "https://g1.globo.com/rss/g1/ciencia-e-saude/"]}
 OLYMPIAPARK = "https://www.olympiapark.de/de/veranstaltungen"
