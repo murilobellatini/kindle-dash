@@ -110,6 +110,11 @@ wifi_saved_log() {
   ls -l /var/local/wifi /etc/wpa_supplicant* /var/local/system 2>&1 | grep -i "wpa\|wifi\|profile\|conf" | head -8
 }
 
+# One short line per minute while debugging: what is the Kindle doing? (reduce later)
+tick_log() {
+  echo "tick $(date +%H:%M:%S) up=$(cut -d. -f1 /proc/uptime) wpa=$(wpa_cli -i wlan0 status 2>/dev/null | sed -n 's/^wpa_state=//p') power=$(run_with_timeout 5 lipc-get-prop com.lab126.powerd status 2>&1 | head -1 | cut -c1-60) app=$(run_with_timeout 5 lipc-get-prop com.lab126.appmgrd activeApp 2>&1 | head -1 | cut -c1-60) home=$(pgrep -f booklet 2>/dev/null | wc -l)"
+}
+
 wifi_report() {
   echo "Wi-Fi report: cmState=$(lipc-get-prop com.lab126.wifid cmState 2>&1)"
   ifconfig wlan0 2>&1 | head -3
@@ -225,7 +230,10 @@ wait_with_remote() {
     beat
     waited=$((waited + 20))
     check_remote && return 0
-    [ $((waited % 100)) -eq 0 ] && push_log
+    if [ $((waited % 60)) -eq 0 ]; then
+      tick_log
+      push_log
+    fi
   done
 }
 
