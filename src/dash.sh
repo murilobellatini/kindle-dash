@@ -15,8 +15,11 @@ RTC=/sys/devices/platform/mxc_rtc.0/wakeup_enable
 LOW_BATTERY_REPORTING=${LOW_BATTERY_REPORTING:-false}
 LOW_BATTERY_THRESHOLD_PERCENT=${LOW_BATTERY_THRESHOLD_PERCENT:-10}
 
+STAY_AWAKE=${STAY_AWAKE:-false} # true: never suspend (needs USB power)
+RETRY_AFTER=${RETRY_AFTER:-60}  # seconds to wait after a failed update
 num_refresh=0
 updated=false
+round_ok=false
 
 init() {
   if [ -z "$TIMEZONE" ] || [ -z "$REFRESH_SCHEDULE" ]; then
@@ -60,16 +63,28 @@ run_with_timeout() {
   return $status
 }
 
-# Get Wi-Fi back by itself: wait, then switch it off and on (up to 3 rounds); false if it never came back
+# Write what the Wi-Fi looks like to the log, so a failure explains itself
+wifi_report() {
+  echo "Wi-Fi report: cmState=$(lipc-get-prop com.lab126.wifid cmState 2>&1) wireless=$(lipc-get-prop com.lab126.cmd wirelessEnable 2>&1)"
+  ifconfig wlan0 2>&1 | head -3
+  wpa_cli -i wlan0 status 2>&1 | head -4
+}
+
+# Get Wi-Fi back by itself. Each round tries a stronger fix; false if it never came back
 ensure_wifi() {
-  for round in 1 2 3; do
-    run_with_timeout 45 "$DIR/wait-for-wifi.sh" "$WIFI_TEST_IP" && return 0
-    echo "Wi-Fi is down (round $round), switching it off and on"
-    lipc-set-prop com.lab126.wifid enable 0 >/dev/null 2>&1
-    sleep 3
-    lipc-set-prop com.lab126.wifid enable 1 >/dev/null 2>&1
-    lipc-set-prop com.lab126.cmd wirelessEnable 1 >/dev/null 2>&1
-    sleep 10
+  for round in 1 2 3 4; do
+    run_with_timeout 30 "$DIR/wait-for-wifi.sh" "$WIFI_TEST_IP" && return 0
+    echo "Wi-Fi is down (round $round)"
+    wifi_report
+    case $round in
+      1) lipc-set-prop com.lab126.cmd wirelessEnable 1 >/dev/null 2>&1 ;;                      # plain switch on
+      2) lipc-set-prop com.lab126.cmd wirelessEnable 0 >/dev/null 2>&1; sleep 5
+         lipc-set-prop com.lab126.cmd wirelessEnable 1 >/dev/null 2>&1 ;;                      # the real on/off switch
+      3) wpa_cli -i wlan0 reassociate >/dev/null 2>&1; wpa_cli -i wlan0 reconnect >/dev/null 2>&1 ;;
+      4) lipc-set-prop com.lab126.wifid enable 0 >/dev/null 2>&1; sleep 3
+         lipc-set-prop com.lab126.wifid enable 1 >/dev/null 2>&1 ;;
+    esac
+    sleep 15
   done
   return 1
 }
@@ -77,7 +92,7 @@ ensure_wifi() {
 refresh_dashboard() {
   echo "Refreshing dashboard"
   if ! ensure_wifi; then
-    echo "No Wi-Fi, will try again at the next wakeup"
+    echo "No Wi-Fi, trying again in ${RETRY_AFTER}s"
     return 1
   fi
 
@@ -135,9 +150,11 @@ set_alarm() {
 rtc_sleep() {
   duration=$1
 
-  if [ "$DEBUG" != true ] && [ "$updated" = true ] && set_alarm "$duration"; then
+  if [ "$DEBUG" != true ] && [ "$updated" = true ] && [ "$round_ok" = true ] && [ "$STAY_AWAKE" != true ] && set_alarm "$duration"; then
     echo "mem" >/sys/power/state
   else
+    # a failed round or STAY_AWAKE: no suspend (waking up is what breaks the Wi-Fi), try again soon
+    [ "$round_ok" != true ] && duration=$RETRY_AFTER
     sleep "$duration"
   fi
 }
@@ -153,7 +170,8 @@ main_loop() {
       prepare_sleep
     else
       action="suspend"
-      refresh_dashboard
+      round_ok=false
+      refresh_dashboard && round_ok=true
     fi
 
     # take a bit of time before going to sleep, so this process can be aborted
