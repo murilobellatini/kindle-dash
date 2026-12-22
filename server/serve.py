@@ -11,6 +11,7 @@ from pathlib import Path
 
 import remote
 import check_songs
+import kindle_link
 import tvdata
 
 HOME = Path.home() / ".config" / "kindle-wall"
@@ -25,7 +26,7 @@ TV_FILES = {"tv.html": "text/html; charset=utf-8", "tv.json": "application/json"
 
 def allowed(path: str, client: str, token: str) -> bool:
     """Only the exact secret path, only from a private address."""
-    names = ("dash.png", *TV_FILES, "cmd", "state")
+    names = ("dash.png", *TV_FILES, "cmd", "state", "kcmd", "log")
     return path.split("?")[0] in [f"/{token}/{name}" for name in names] and ipaddress.ip_address(client).is_private
 
 
@@ -83,8 +84,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if name == "cmd":
             self.send_json(remote.read_command())
             return
-        if name == "state":
+        if name in ("state", "log"):
             self.send_error(405)
+            return
+        if name == "kcmd":
+            self.send_json(kindle_link.read_command())
             return
         if name in TV_FILES:
             if name == "tv.json":
@@ -102,10 +106,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802
         """The TV tells where it is in the show."""
         size = int(self.headers.get("Content-Length") or 0)
-        if not allowed(self.path, self.client_address[0], self.token) or not self.path.endswith("/state") or size > 2000:
+        is_log = self.path.endswith("/log")
+        limit = kindle_link.LOG_MAX * 2 if is_log else 2000
+        if not allowed(self.path, self.client_address[0], self.token) or not (is_log or self.path.endswith("/state")) or size > limit:
             self.send_error(404)
             return
-        self.send_response(204 if remote.save_state(self.rfile.read(size)) else 400)
+        body = self.rfile.read(size)
+        saved = kindle_link.save_log(body) if is_log else remote.save_state(body)
+        self.send_response(204 if saved else 400)
         self.end_headers()
 
     def send_json(self, data: dict) -> None:

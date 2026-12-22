@@ -12,6 +12,8 @@ FETCH_DASHBOARD_CMD="$DIR/local/fetch-dashboard.sh"
 LOW_BATTERY_CMD="$DIR/local/low-battery.sh"
 LOG="$DIR/logs/dash.log"
 PIDFILE="$DIR/dash.pid"
+BASE_FILE="$DIR/local/pi-base" # device only, holds the secret address of the Pi (never in git)
+SEQ_FILE="$DIR/kcmd.seq"
 
 REFRESH_SCHEDULE=${REFRESH_SCHEDULE:-"2,32 8-17 * * MON-FRI"}
 FULL_DISPLAY_REFRESH_RATE=${FULL_DISPLAY_REFRESH_RATE:-0}
@@ -178,6 +180,43 @@ refresh_dashboard() {
   num_refresh=$((num_refresh + 1))
 }
 
+# --- link with the Pi: send our log, obey three words (restart, refresh, exit) ---
+push_log() {
+  [ -f "$BASE_FILE" ] || return 0
+  run_with_timeout 10 "$DIR/xh" --ignore-stdin -q --timeout 8 post "$(cat "$BASE_FILE")/log" --raw "$(tail -n 70 "$LOG" 2>/dev/null)" >/dev/null 2>&1
+}
+
+# Ask the Pi for a command. Returns 0 when the main loop must refresh now.
+check_remote() {
+  [ -f "$BASE_FILE" ] || return 1
+  reply=$(run_with_timeout 10 "$DIR/xh" --ignore-stdin -b --timeout 8 get "$(cat "$BASE_FILE")/kcmd" 2>/dev/null)
+  seq=$(echo "$reply" | sed -n 's/.*"seq": *\([0-9][0-9]*\).*/\1/p')
+  action=$(echo "$reply" | sed -n 's/.*"action": *"\([a-z]*\)".*/\1/p')
+  [ -n "$seq" ] || return 1
+  if [ ! -f "$SEQ_FILE" ]; then echo "$seq" >"$SEQ_FILE"; return 1; fi # first time: do not run an old command
+  [ "$seq" = "$(cat "$SEQ_FILE")" ] && return 1
+  echo "$seq" >"$SEQ_FILE" # remember first, so a restart never repeats the command
+  echo "$(date) command from the Pi: $action"
+  case $action in
+    refresh) return 0 ;;
+    restart) push_log; ( "$DIR/start.sh" & ); sleep 5; return 1 ;;
+    exit) push_log; "$DIR/stop.sh"; return 1 ;;
+  esac
+  return 1
+}
+
+# Wait $1 seconds, but look at the Pi every 20 s; leave early on "refresh"
+wait_with_remote() {
+  total=$1
+  waited=0
+  while [ "$waited" -lt "$total" ]; do
+    sleep 20
+    waited=$((waited + 20))
+    check_remote && return 0
+    [ $((waited % 100)) -eq 0 ] && push_log
+  done
+}
+
 battery_percent() {
   level=$(gasgauge-info -c 2>/dev/null)
   echo "${level%?}"
@@ -218,7 +257,8 @@ main_loop() {
 
     case $wait_secs in '' | *[!0-9]*) wait_secs=$RETRY_AFTER ;; esac # next-wakeup failed: never spin
     echo "Waiting ${wait_secs}s (awake, Wi-Fi stays on)"
-    sleep "$wait_secs"
+    push_log
+    wait_with_remote "$wait_secs"
   done
 }
 
