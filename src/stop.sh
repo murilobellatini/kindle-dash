@@ -9,6 +9,8 @@ fi
 rm -f "$DIR/dash.pid" "$DIR/listener.pid"
 pkill -f "dash.sh" 2>/dev/null                              # also an old loop that wrote no pid file
 pkill -f "lipc-wait-event -m com.lab126.powerd" 2>/dev/null # the power listener and its pipe
+# "quiet" = only stop the old loop (used by start.sh): do not touch the Kindle screen or you get an Application Error box
+[ "$1" = quiet ] && exit 0
 lipc-set-prop com.lab126.powerd preventScreenSaver 0 2>/dev/null
 lipc-set-prop com.lab126.appmgrd start app://com.lab126.booklet.home 2>/dev/null
 exit 0

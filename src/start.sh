@@ -9,7 +9,7 @@ LOG_FILE="$DIR/logs/dash.log"
 mkdir -p "$(dirname "$LOG_FILE")"
 
 # a second start must not run two loops
-"$DIR/stop.sh" >/dev/null 2>&1
+"$DIR/stop.sh" quiet >/dev/null 2>&1
 
 # shellcheck disable=SC1090
 [ -f "$ENV_FILE" ] && . "$ENV_FILE"
