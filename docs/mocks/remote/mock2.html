@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kindle remote — mock 2 (high fidelity)</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#060a1c;color:#f4f8ff;font:17px/1.3 -apple-system,"Roboto","Segoe UI",sans-serif;display:flex;flex-wrap:wrap;gap:28px;justify-content:center;padding:20px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.phone{width:393px;height:667px;border-radius:26px;overflow:hidden;position:relative;background:linear-gradient(#0a1130,#2a3d80);padding:18px 18px 16px;display:flex;flex-direction:column}
+h1{font-size:22px;font-weight:600;display:flex;gap:10px;align-items:center;flex:none}
+#sub{margin:4px 2px 10px;color:#9aa3d6;font-size:14px;flex:none}
+button{font:inherit;color:inherit;border:0;border-radius:14px;background:#ffffff1c;padding:11px 4px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:13px;cursor:pointer}
+button:active,button:focus-visible{background:#ffffff3a;outline:2px solid #7fd1ff}
+#now{background:#ffffff14;border-radius:16px;padding:11px 16px;margin-bottom:10px;flex:none;display:flex;justify-content:space-between;align-items:center}
+#now small{display:block;color:#b4bed2;font-size:12px;letter-spacing:2px;text-transform:uppercase;margin-bottom:2px}
+#live{font-size:13px;color:#7ee2a8;display:flex;gap:6px;align-items:center}#live i{width:9px;height:9px;border-radius:50%;background:#7ee2a8}
+#leave{width:100%;flex-direction:row;justify-content:center;gap:12px;padding:16px;font-size:18px;font-weight:700;background:#ff6b6b;color:#2a0707;margin-bottom:10px;flex:none}
+#views{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px;flex:none}
+#views button.on{background:#ffc46b;color:#14193a}
+#views em{font-style:normal;font-size:10px;background:#7fd1ff;color:#06203a;border-radius:8px;padding:1px 6px;margin-top:-2px}
+#keys{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;flex:none}#keys button{flex-direction:row;justify-content:center;gap:8px;padding:12px}
+#rot{display:flex;justify-content:space-between;align-items:center;background:#ffffff14;border-radius:14px;padding:10px 16px;margin-bottom:10px;flex:none;font-size:15px}
+#rot span{display:flex;gap:10px;align-items:center;font-size:14px}#rot #keep{display:none!important}#rot.away #keep{display:flex!important}
+.sw{width:46px;height:26px;background:#ffffff33;border-radius:13px;position:relative;cursor:pointer}.sw:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}.sw.on{background:#ffc46b}.sw.on:after{left:23px}
+#prev{flex:1;min-height:0;background:#050a1c;border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:5px}
+#screen{flex:1;min-height:0;background:#ecebe4;border-radius:6px;color:#111;overflow:hidden;position:relative;font:600 13px/1.35 Georgia,serif}
+#screen img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+#screen .t{padding:10px 12px}
+#pcap{font-size:12px;color:#9aa3d6;text-align:center;flex:none}
+#msg{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);background:#050a1c;padding:10px 18px;border-radius:20px;opacity:0;transition:opacity .2s;font-size:15px;white-space:nowrap;z-index:5}#msg.show{opacity:1}
+.sheet{position:absolute;inset:0;background:#02061ccc;display:none;align-items:flex-end;z-index:4}.sheet.show{display:flex}
+.card{background:#1a2456;border-radius:24px 24px 0 0;padding:22px 20px 26px;width:100%;display:flex;flex-direction:column;gap:12px}
+.card h2{font-size:20px;display:flex;gap:10px;align-items:center}.card p{color:#b4bed2;font-size:15px}
+.card button{flex-direction:row;justify-content:center;gap:10px;padding:15px;font-size:17px;font-weight:700}
+.card .go{background:#ff6b6b;color:#2a0707}
+#gone{position:absolute;inset:0;background:linear-gradient(#0a1130,#2a3d80);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:30px;z-index:3}#gone.show{display:flex}
+#gone svg{width:56px;height:56px}#gone p{color:#b4bed2;font-size:15px}
+#gone button{flex-direction:row;gap:10px;padding:13px 20px;margin-top:8px;font-size:15px}
+.side{width:393px;display:flex;flex-direction:column;gap:12px;font-size:14px;color:#c4d0ea}
+.side h2{font-size:18px;color:#f4f8ff}.side table{border-collapse:collapse;width:100%}.side td{padding:7px 6px;border-top:1px solid #ffffff1f;vertical-align:top}.side td:first-child{white-space:nowrap}
+.ok{color:#7ee2a8}.build{color:#ffc46b}.ask{color:#ff9d9d}
+</style></head><body>
+<div class="phone" id="phone">
+  <h1><svg viewBox="0 0 24 24"><rect x="6" y="2.500" width="12" height="19" rx="2"/><path d="M10 18h4"/></svg>Kindle wall</h1>
+  <p id="sub">Pick what the Kindle shows.</p>
+  <div id="now"><div><small>On the Kindle</small><span id="title">Home</span></div><div id="live"><i></i>seen 12 s ago · 95%</div></div>
+  <button id="leave"><svg viewBox="0 0 24 24"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/></svg>Leave the wall screen</button>
+  <div id="views">
+    <button data-v="home" class="on"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</button>
+    <button data-v="baby"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9 10h.01M15 10h.01M9.500 15c1.500 1.200 3.500 1.200 5 0"/></svg>Baby<em>new</em></button>
+    <button data-v="coach"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H4zM17 14h3v5h-3z"/></svg>Coach<em>new</em></button>
+    <button data-v="quote"><svg viewBox="0 0 24 24"><path d="M5 17c0-4 1-7 4-9M13 17c0-4 1-7 4-9M5 17h4v-4M13 17h4v-4"/></svg>Quote<em>new</em></button>
+  </div>
+  <div id="keys">
+    <button data-do="refresh"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.200M20 4v5h-5"/></svg>Refresh now</button>
+    <button data-do="restart"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.500 6.500a8 8 0 1 0 11 0"/></svg>Restart wall</button>
+  </div>
+  <div id="rot"><span><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><b id="rt">Home stays your base</b></span><div id="keep" style="display:flex;gap:8px;align-items:center;font-size:13px;color:#b4bed2">Keep here<div class="sw" id="sw" role="switch" tabindex="0"></div></div></div>
+  <div id="prev"><div id="screen"></div><div id="pcap" style="display:flex;justify-content:space-between;align-items:center"><button id="prevv" style="flex-direction:row;padding:5px 12px;background:#ffffff1c"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M15 5l-7 7 7 7"/></svg></button><span id="cap">Picture on the Kindle · under a minute</span><button id="nextv" style="flex-direction:row;padding:5px 12px;background:#ffffff1c"><svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+  <div id="msg" role="status"></div>
+  <div class="sheet" id="sheet"><div class="card"><h2><svg viewBox="0 0 24 24"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/></svg>Leave the wall screen?</h2><p>The Kindle goes back to its normal home screen and stops updating. To show the wall again, tap “Start wall screen” on the Kindle.</p><button class="go" id="yes"><svg viewBox="0 0 24 24"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/></svg>Yes, leave</button><button id="no"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Stay</button></div></div>
+  <div id="gone"><svg viewBox="0 0 24 24"><path d="M4 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4zM20 5h-6"/></svg><b style="font-size:20px">Kindle is back to normal</b><p>The wall screen has stopped. Tap “Start wall screen” on the Kindle to bring it back.</p><button id="back"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Back to the remote (mock)</button></div>
+</div>
+
+<div class="side">
+  <h2>Mock 2 · checked against the real code</h2>
+  <table>
+   <tr><td class="ok">✅ exists</td><td><b>Leave</b>: the Kindle already obeys <code>exit</code> and gives its home screen back. Not tested on the device yet.</td></tr>
+   <tr><td class="ok">✅ exists</td><td><b>Refresh now</b>, <b>Restart wall</b>: same remote words.</td></tr>
+   <tr><td class="ok">✅ exists</td><td><b>Home</b> picture (weather, calendar, to-buy) and <b>Quote</b> (the Pi already has quotes).</td></tr>
+   <tr><td class="build">🛠 build</td><td><b>Switch view</b>: only the Pi changes. It serves the chosen picture, then sends “refresh”. The Kindle code stays as is.</td></tr>
+   <tr><td class="build">🛠 build</td><td><b>Baby</b> (dates from the calendar) and <b>Coach</b> (today's decision card): new pictures and data links.</td></tr>
+   <tr><td class="build">🛠 build</td><td><b>Peek and return</b>: Home stays the base. Other views are a peek that goes back to Home after 10 min, unless you tick “Keep here”. Arrows flip through. A timer on the Pi.</td></tr>
+   <tr><td class="ask">⚠ your OK</td><td><b>The page itself</b> needs a new web address with your Google login (an nginx change), or a new tab inside the TV remote.</td></tr>
+   <tr><td class="ask">⚠ limit</td><td>The Kindle asks the Pi about every 35 s, so a tap takes up to a minute. After “Leave”, the Pi cannot start the wall again: one tap on the Kindle.</td></tr>
+  </table>
+  <h2>Try it</h2><span>Tap a view, flip with the arrows, tick “Keep here”, and try the red button.</span>
+</div>
+<script>
+const $=i=>document.getElementById(i);
+const V={
+ home:'<img src="home.png" alt="Home picture" onerror="this.replaceWith(Object.assign(document.createElement(\'div\'),{className:\'t\',innerHTML:\'<b>Home</b><br>Weather, calendar, to-buy\'}))">',
+ baby:'<div class="t"><b style="font-size:22px">Baby</b><br><br><span style="font-size:46px">62</span> days to go<br><br>Check-up · 8 Jan<br>Hospital bag · 3 of 12 packed<br>Name list · 2 left</div>',
+ coach:'<div class="t"><b style="font-size:22px">Today</b><br><br>1. Ship the Kindle remote<br>2. Parla video help<br>3. Pay the invoice<br><br><i>do · drop · later</i><br>(decide on the phone)</div>',
+ quote:'<div class="t" style="display:flex;height:100%;align-items:center;text-align:center;font-size:21px;line-height:1.4">“Small steps, every day.”</div>'};
+const T={home:'Home',baby:'Baby',coach:'Coach',quote:'Quote'};
+const ORDER=['home','baby','coach','quote'];let cur='home',timer=null,left=0;
+function show(v){cur=v;$('screen').innerHTML=V[v];$('title').textContent=T[v]+(v==='home'?'':' (peek)');document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ const away=v!=='home';$('rot').classList.toggle('away',away);clearInterval(timer);
+ if(away&&!$('sw').classList.contains('on')){left=10*60;tick();timer=setInterval(tick,1000)}else $('rt').textContent=away?'Staying here':'Home stays your base'}
+function tick(){if(left<=0){clearInterval(timer);show('home');say('Back to Home');return}$('rt').textContent='Back to Home in '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');left--}
+function flip(d){show(ORDER[(ORDER.indexOf(cur)+d+ORDER.length)%ORDER.length]);say('Kindle switches in under a minute')}
+show('home');
+$('views').onclick=e=>{const b=e.target.closest('button');if(b){show(b.dataset.v);say('Kindle switches in under a minute')}};
+$('keys').onclick=e=>{const b=e.target.closest('button');if(b)say(b.dataset.do==='refresh'?'Redrawing now':'Wall restarts, screen stays on')};
+$('sw').onclick=()=>{$('sw').classList.toggle('on');show(cur);say($('sw').classList.contains('on')?'Kept here until you change it':'Goes back to Home after 10 min')};$('prevv').onclick=()=>flip(-1);$('nextv').onclick=()=>flip(1);
+$('leave').onclick=()=>$('sheet').classList.add('show');$('no').onclick=()=>$('sheet').classList.remove('show');
+$('yes').onclick=()=>{$('sheet').classList.remove('show');$('gone').classList.add('show')};$('back').onclick=()=>$('gone').classList.remove('show');
+</script></body></html>

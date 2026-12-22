@@ -4,3 +4,4 @@
 __pycache__/
 dash.png
 src/local/wifi.env
+docs/mocks/remote/home.png
