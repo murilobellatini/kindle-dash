@@ -7,6 +7,7 @@ if [ -f "$DIR/dash.pid" ]; then
   case "$(tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null)" in *dash.sh*) kill "$pid" 2>/dev/null ;; esac
 fi
 rm -f "$DIR/dash.pid" "$DIR/listener.pid"
+pkill -f "watchdog.sh" 2>/dev/null
 pkill -f "dash.sh" 2>/dev/null                              # also an old loop that wrote no pid file
 pkill -f "lipc-wait-event -m com.lab126.powerd" 2>/dev/null # the power listener and its pipe
 # "quiet" = only stop the old loop (used by start.sh): do not touch the Kindle screen or you get an Application Error box

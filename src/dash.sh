@@ -44,7 +44,12 @@ init() {
   echo powersave >/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
   lipc-set-prop com.lab126.powerd preventScreenSaver 1 # keeps the radio awake: never idle, never suspend
   start_power_listener
+  beat
+  "$DIR/watchdog.sh" &
 }
+
+# Tell the watchdog the loop is alive
+beat() { date +%s >/tmp/kindle-dash.beat; }
 
 # Run a command, but give up on it after $1 seconds (a hung Wi-Fi or download must never freeze the loop)
 run_with_timeout() {
@@ -211,6 +216,7 @@ wait_with_remote() {
   waited=0
   while [ "$waited" -lt "$total" ]; do
     sleep 20
+    beat
     waited=$((waited + 20))
     check_remote && return 0
     [ $((waited % 100)) -eq 0 ] && push_log
@@ -236,6 +242,7 @@ log_battery_stats() {
 
 main_loop() {
   while true; do
+    beat
     trim_log
     log_battery_stats
 
