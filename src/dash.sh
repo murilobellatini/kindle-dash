@@ -104,6 +104,12 @@ start_power_listener() {
   echo $! >"$DIR/listener.pid"
 }
 
+# Log what Wi-Fi the Kindle remembers, every cycle, so a lost login shows up with a time (also uptime: did the device restart?)
+wifi_saved_log() {
+  echo "Wi-Fi saved: $(run_with_timeout 10 wpa_cli -i wlan0 list_networks 2>&1 | tail -n +2 | wc -l) network(s), uptime $(cut -d. -f1 /proc/uptime)s"
+  ls -l /var/local/wifi /etc/wpa_supplicant* /var/local/system 2>&1 | grep -i "wpa\|wifi\|profile\|conf" | head -8
+}
+
 wifi_report() {
   echo "Wi-Fi report: cmState=$(lipc-get-prop com.lab126.wifid cmState 2>&1)"
   ifconfig wlan0 2>&1 | head -3
@@ -245,6 +251,7 @@ main_loop() {
     beat
     trim_log
     log_battery_stats
+    wifi_saved_log
 
     percent=$(battery_percent)
     charging=$(lipc-get-prop com.lab126.powerd isCharging 2>/dev/null)
