@@ -60,10 +60,23 @@ run_with_timeout() {
   return $status
 }
 
+# Get Wi-Fi back by itself: wait, then switch it off and on (up to 3 rounds); false if it never came back
+ensure_wifi() {
+  for round in 1 2 3; do
+    run_with_timeout 45 "$DIR/wait-for-wifi.sh" "$WIFI_TEST_IP" && return 0
+    echo "Wi-Fi is down (round $round), switching it off and on"
+    lipc-set-prop com.lab126.wifid enable 0 >/dev/null 2>&1
+    sleep 3
+    lipc-set-prop com.lab126.wifid enable 1 >/dev/null 2>&1
+    lipc-set-prop com.lab126.cmd wirelessEnable 1 >/dev/null 2>&1
+    sleep 10
+  done
+  return 1
+}
+
 refresh_dashboard() {
   echo "Refreshing dashboard"
-  lipc-set-prop com.lab126.wifid enable 1 >/dev/null 2>&1 # make sure Wi-Fi is on after a long sleep
-  if ! run_with_timeout 60 "$DIR/wait-for-wifi.sh" "$WIFI_TEST_IP"; then
+  if ! ensure_wifi; then
     echo "No Wi-Fi, will try again at the next wakeup"
     return 1
   fi
