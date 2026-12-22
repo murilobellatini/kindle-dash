@@ -1,4 +1,4 @@
-"""Draw the warning pictures the Kindle shows when something needs Murilo (600x800, plain words).
+"""Draw the warning pictures the Kindle shows when something needs Murilo (1072x1448 like the wall picture, plain words).
 
 Run: python make_warnings.py   -> writes src/warn-*.png"""
 from pathlib import Path
@@ -18,15 +18,15 @@ SCREENS = {
 
 def draw(name: str, title: str, lines: list[str]) -> None:
     """One grey-scale warning picture."""
-    image = Image.new("L", (600, 800), 255)
+    image = Image.new("L", (600, 810), 255)
     pen = ImageDraw.Draw(image)
-    pen.rectangle((20, 20, 579, 779), outline=0, width=4)
+    pen.rectangle((20, 20, 579, 789), outline=0, width=4)
     pen.text((300, 120), "!", font=ImageFont.truetype(BOLD, 110), fill=0, anchor="mm")
     pen.text((300, 230), title, font=ImageFont.truetype(BOLD, 40), fill=0, anchor="mm")
     body = ImageFont.truetype(BOOK, 28)
     for number, line in enumerate(lines):
         pen.text((300, 310 + number * 42), line, font=body, fill=0, anchor="mm")
-    image.save(OUT / f"{name}.png")
+    image.resize((1072, 1448), Image.LANCZOS).save(OUT / f"{name}.png")  # drawn small, shown full screen
 
 
 if __name__ == "__main__":

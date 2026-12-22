@@ -25,6 +25,7 @@ LOW_BATTERY_THRESHOLD_PERCENT=${LOW_BATTERY_THRESHOLD_PERCENT:-10}
 
 num_refresh=0
 shown_warning=""
+failed_in_a_row=0
 
 init() {
   if [ -z "$TIMEZONE" ] || [ -z "$REFRESH_SCHEDULE" ]; then
@@ -100,6 +101,8 @@ wifi_report() {
   echo "Wi-Fi report: cmState=$(lipc-get-prop com.lab126.wifid cmState 2>&1)"
   ifconfig wlan0 2>&1 | head -3
   wpa_cli -i wlan0 status 2>&1 | head -4
+  echo "saved networks:"
+  wpa_cli -i wlan0 list_networks 2>&1 | head -5 | cut -c1-60
 }
 
 # Is the Kindle on Wi-Fi, and does the Pi answer? Sets wifi_ok / pi_ok
@@ -127,8 +130,8 @@ ensure_wifi() {
     wifi_report
     case $round in
       1) lipc-set-prop com.lab126.cmd wirelessEnable 1 >/dev/null 2>&1 ;;
-      2) wpa_cli -i wlan0 reassociate >/dev/null 2>&1 ;;
-      3) wpa_cli -i wlan0 reconnect >/dev/null 2>&1 ;;
+      2) wpa_cli -i wlan0 enable_network all >/dev/null 2>&1; wpa_cli -i wlan0 reassociate >/dev/null 2>&1 ;;
+      3) lipc-set-prop com.lab126.wifid enable 1 >/dev/null 2>&1; wpa_cli -i wlan0 reconnect >/dev/null 2>&1 ;;
     esac
     sleep 20
     check_network && return 0
@@ -140,17 +143,23 @@ refresh_dashboard() {
   echo "Refreshing dashboard"
 
   if ! ensure_wifi; then
-    if [ "$wifi_ok" = true ]; then show_warning pi; else show_warning wifi; fi
-    echo "No network, trying again in ${RETRY_AFTER}s"
+    failed_in_a_row=$((failed_in_a_row + 1))
+    # a Kindle that just started needs a few minutes to join the Wi-Fi: warn only after 3 failures in a row
+    if [ "$failed_in_a_row" -ge 3 ]; then
+      if [ "$wifi_ok" = true ]; then show_warning pi; else show_warning wifi; fi
+    fi
+    echo "No network ($failed_in_a_row in a row), trying again in ${RETRY_AFTER}s"
     return 1
   fi
+  failed_in_a_row=0
 
   run_with_timeout 90 "$FETCH_DASHBOARD_CMD" "$DASH_PNG"
   fetch_status=$?
 
   if [ "$fetch_status" -ne 0 ]; then
     echo "Not updating screen, fetch-dashboard returned $fetch_status"
-    show_warning pi
+    failed_in_a_row=$((failed_in_a_row + 1))
+    [ "$failed_in_a_row" -ge 3 ] && show_warning pi
     return 1
   fi
 
