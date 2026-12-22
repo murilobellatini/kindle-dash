@@ -26,5 +26,10 @@ done
 if [ "$DEBUG" = true ]; then
   "$DIR/dash.sh"
 else
-  "$DIR/dash.sh" >>"$LOG_FILE" 2>&1 &
+  # detach from the launcher: when the Kindle closes the launcher app it must not kill the loop (it died ~20 min after each start)
+  if command -v setsid >/dev/null 2>&1; then
+    setsid "$DIR/dash.sh" >>"$LOG_FILE" 2>&1 </dev/null &
+  else
+    nohup "$DIR/dash.sh" >>"$LOG_FILE" 2>&1 </dev/null &
+  fi
 fi
