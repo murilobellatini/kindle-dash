@@ -33,9 +33,17 @@ Goal: the Kindle shows the Pi's picture all day without help. Read this before t
 
 ## Not tried yet
 
-See the latest reply in the chat; ideas get added here once chosen.
+- Kindle on a wall adapter with a router-side fixed IP and Wi-Fi power save off (check `iwconfig wlan0` in the diag log first).
+- A boot hook (jailbreak `runme`/KUAL autostart) so the wall screen returns after any restart without a tap.
+- Plain replacement: old tablet or phone with the page in a browser, or an e-ink screen on the Pi (no Wi-Fi or boot problems).
 
 ## 12-22 evening: two new tries (unproven until a day passes)
 
 - Stop the Kindle home screen (`stop lab126_gui`) while the wall runs; `stop.sh` starts it again. On when `STOP_UI=true` in the device `env.sh`.
 - Put the Wi-Fi back from the device-only `local/wifi.env` whenever the Kindle has 0 saved networks.
+
+## Logs (all delete themselves)
+
+- Kindle `logs/dash.log`: cut to 500 KB; one `tick` line a minute; uploaded to the Pi every minute.
+- Kindle `logs/diag-YYYYMMDD.log`: signal, pings to router and Pi, kernel and system log tails, boot id, every 5 min; only the 2 newest days stay.
+- Pi `~/.config/kindle-wall/kindle-history/YYYYMMDD.log`: new lines of each upload; only the 2 newest days stay. Read it when the Kindle is dead.

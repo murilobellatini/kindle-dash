@@ -26,6 +26,20 @@ class LinkTest(unittest.TestCase):
         kindle_link.send("refresh")
         self.assertGreater(kindle_link.read_command()["seq"], first)
 
+    def test_history_keeps_only_new_lines_and_two_days(self) -> None:
+        self.assertEqual(kindle_link.new_lines("a\nb", "a\nb\nc\nd"), "c\nd")
+        self.assertEqual(kindle_link.new_lines("x", "a\nb"), "a\nb")
+        folder = kindle_link.HOME / "kindle-history"
+        folder.mkdir()
+        for day in ("20260101", "20260102", "20260103"):
+            (folder / f"{day}.log").write_text("old")
+        kindle_link.save_log(b"one\ntwo")
+        kindle_link.save_log(b"one\ntwo\nthree")
+        days = sorted(p.name for p in folder.glob("*.log"))
+        self.assertEqual(len(days), 2)
+        self.assertNotIn("20260101.log", days)
+        self.assertEqual(kindle_link.new_lines("two", "one\ntwo\nthree"), "three")
+
     def test_log_is_trimmed_and_empty_is_refused(self) -> None:
         self.assertFalse(kindle_link.save_log(b"  \n"))
         self.assertTrue(kindle_link.save_log(b"x" * 50000))

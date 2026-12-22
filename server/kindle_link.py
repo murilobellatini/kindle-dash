@@ -22,7 +22,33 @@ def save_log(raw: bytes) -> bool:
         return False
     HOME.mkdir(parents=True, exist_ok=True)
     LOG.write_text(f"[received {time.strftime('%d %H:%M:%S')}]\n{text}\n")
+    _append_history(text)
     return True
+
+
+def new_lines(previous: str, text: str) -> str:
+    """Only the lines of `text` that come after the last line of `previous` (all of it if not found)."""
+    old = previous.strip().splitlines()
+    lines = text.splitlines()
+    if old and old[-1] in lines:
+        cut = len(lines) - lines[::-1].index(old[-1])
+        return "\n".join(lines[cut:])
+    return text
+
+
+def _append_history(text: str) -> None:
+    """Keep what the Kindle said, one file per day; only the 2 newest days stay on disk."""
+    folder = HOME / "kindle-history"
+    folder.mkdir(parents=True, exist_ok=True)
+    today = folder / f"{time.strftime('%Y%m%d')}.log"
+    last = folder / ".last"
+    fresh = new_lines(last.read_text() if last.exists() else "", text)
+    last.write_text(text)
+    if fresh.strip():
+        with today.open("a") as out:
+            out.write(f"[{time.strftime('%H:%M:%S')}]\n{fresh}\n")
+    for old in sorted(folder.glob("*.log"))[:-2]:
+        old.unlink()
 
 
 def send(action: str) -> bool:

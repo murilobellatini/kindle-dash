@@ -111,6 +111,24 @@ wifi_saved_log() {
   ls -l /var/local/wifi /etc/wpa_supplicant* /var/local/system 2>&1 | grep -i "wpa\|wifi\|profile\|conf" | head -8
 }
 
+# Detailed snapshot (every 5 min): what a freeze or a lost Wi-Fi looks like from the inside. One file per day, only the 2 newest are kept.
+DIAG="$DIR/logs/diag-$(date +%Y%m%d).log"
+diag_snapshot() {
+  DIAG="$DIR/logs/diag-$(date +%Y%m%d).log"
+  ls -t "$DIR"/logs/diag-*.log 2>/dev/null | tail -n +3 | while read -r old; do rm -f "$old"; done
+  {
+    echo "== $(date) boot=$(cut -c1-8 /proc/sys/kernel/random/boot_id) up=$(cut -d. -f1 /proc/uptime)s load=$(cut -d' ' -f1-3 /proc/loadavg) $(grep MemFree /proc/meminfo | tr -s ' ')"
+    echo "procs: dash=$(pgrep -f dash.sh | wc -l) watchdog=$(pgrep -f watchdog.sh | wc -l) gui=$(initctl status lab126_gui 2>&1 | head -1 | cut -c1-40)"
+    echo "signal: $(run_with_timeout 5 wpa_cli -i wlan0 signal_poll 2>&1 | tr '\n' ' ' | cut -c1-120)"
+    gw=$(route -n 2>/dev/null | awk '$1=="0.0.0.0"{print $2; exit}')
+    echo "gateway=$gw ping_gw=$(ping -c1 -W2 "$gw" >/dev/null 2>&1 && echo ok || echo FAIL) ping_pi=$(ping -c1 -W2 "$WIFI_TEST_IP" >/dev/null 2>&1 && echo ok || echo FAIL)"
+    echo "dmesg:"
+    dmesg 2>/dev/null | tail -n 12 | cut -c1-160
+    echo "system log:"
+    grep -i "wifid\|wpa\|powerd\|crash\|oom\|watchdog\|lab126_gui\|framework" /var/log/messages 2>/dev/null | tail -n 12 | cut -c1-200
+  } >>"$DIAG" 2>&1
+}
+
 # One short line per minute while debugging: what is the Kindle doing? (reduce later)
 tick_log() {
   echo "tick $(date +%H:%M:%S) up=$(cut -d. -f1 /proc/uptime) wpa=$(wpa_cli -i wlan0 status 2>/dev/null | sed -n 's/^wpa_state=//p') power=$(run_with_timeout 5 lipc-get-prop com.lab126.powerd status 2>&1 | head -1 | cut -c1-60) app=$(run_with_timeout 5 lipc-get-prop com.lab126.appmgrd activeApp 2>&1 | head -1 | cut -c1-60) home=$(pgrep -f booklet 2>/dev/null | wc -l)"
@@ -231,7 +249,7 @@ refresh_dashboard() {
 # --- link with the Pi: send our log, obey three words (restart, refresh, exit) ---
 push_log() {
   [ -f "$BASE_FILE" ] || return 0
-  run_with_timeout 10 "$DIR/xh" --ignore-stdin -q --timeout 8 post "$(cat "$BASE_FILE")/log" --raw "$(tail -n 70 "$LOG" 2>/dev/null)" >/dev/null 2>&1
+  run_with_timeout 10 "$DIR/xh" --ignore-stdin -q --timeout 8 post "$(cat "$BASE_FILE")/log" --raw "$(tail -n 70 "$LOG" 2>/dev/null; echo '--- diag ---'; tail -n 45 "$DIAG" 2>/dev/null)" >/dev/null 2>&1
 }
 
 # Ask the Pi for a command. Returns 0 when the main loop must refresh now.
@@ -264,6 +282,7 @@ wait_with_remote() {
     check_remote && return 0
     if [ $((waited % 60)) -eq 0 ]; then
       tick_log
+      [ $((waited % 300)) -eq 0 ] && diag_snapshot
       push_log
     fi
   done
@@ -293,6 +312,7 @@ main_loop() {
     log_battery_stats
     wifi_saved_log
     wifi_restore
+    diag_snapshot
 
     percent=$(battery_percent)
     charging=$(lipc-get-prop com.lab126.powerd isCharging 2>/dev/null)
