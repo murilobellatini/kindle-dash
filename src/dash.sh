@@ -1,4 +1,8 @@
 #!/usr/bin/env sh
+# Kindle wall screen loop. Rules (see docs/WIFI-ROBUST-SPEC.md):
+#  - Wi-Fi is never switched off, and the Kindle never suspends (suspend is what breaks Wi-Fi)
+#  - before each update: is Wi-Fi connected, does the Pi answer? If not: gentle fixes, then a warning picture
+#  - nothing may hang: every step has a time limit
 DEBUG=${DEBUG:-false}
 [ "$DEBUG" = true ] && set -x
 
@@ -6,47 +10,37 @@ DIR="$(dirname "$0")"
 DASH_PNG="$DIR/dash.png"
 FETCH_DASHBOARD_CMD="$DIR/local/fetch-dashboard.sh"
 LOW_BATTERY_CMD="$DIR/local/low-battery.sh"
+LOG="$DIR/logs/dash.log"
+PIDFILE="$DIR/dash.pid"
 
 REFRESH_SCHEDULE=${REFRESH_SCHEDULE:-"2,32 8-17 * * MON-FRI"}
 FULL_DISPLAY_REFRESH_RATE=${FULL_DISPLAY_REFRESH_RATE:-0}
-SLEEP_SCREEN_INTERVAL=${SLEEP_SCREEN_INTERVAL:-3600}
-RTC=/sys/devices/platform/mxc_rtc.0/wakeup_enable
+RETRY_AFTER=${RETRY_AFTER:-60}                 # seconds before trying again after a failed update
+LOW_BATTERY_PERCENT=${LOW_BATTERY_PERCENT:-15} # below this: ask to plug in
+LOG_MAX_BYTES=${LOG_MAX_BYTES:-500000}
+POWER_EXIT=${POWER_EXIT:-false}                # true: one press of the power button leaves the wall screen
 
 LOW_BATTERY_REPORTING=${LOW_BATTERY_REPORTING:-false}
 LOW_BATTERY_THRESHOLD_PERCENT=${LOW_BATTERY_THRESHOLD_PERCENT:-10}
 
-STAY_AWAKE=${STAY_AWAKE:-false} # true: never suspend (needs USB power)
-RETRY_AFTER=${RETRY_AFTER:-60}  # seconds to wait after a failed update
 num_refresh=0
-updated=false
-round_ok=false
+shown_warning=""
 
 init() {
   if [ -z "$TIMEZONE" ] || [ -z "$REFRESH_SCHEDULE" ]; then
     echo "Missing required configuration."
     echo "Timezone: ${TIMEZONE:-(not set)}."
     echo "Schedule: ${REFRESH_SCHEDULE:-(not set)}."
+    show_warning config
     exit 1
   fi
 
   echo "Starting dashboard with $REFRESH_SCHEDULE refresh..."
+  echo $$ >"$PIDFILE"
 
-  /etc/init.d/framework stop
-  initctl stop webreader >/dev/null 2>&1
   echo powersave >/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
-  lipc-set-prop com.lab126.powerd preventScreenSaver 1
-}
-
-prepare_sleep() {
-  echo "Preparing sleep"
-
-  /usr/sbin/eips -f -g "$DIR/sleeping.png"
-
-  # Give screen time to refresh
-  sleep 2
-
-  # Ensure a full screen refresh is triggered after wake from sleep
-  num_refresh=$FULL_DISPLAY_REFRESH_RATE
+  lipc-set-prop com.lab126.powerd preventScreenSaver 1 # keeps the radio awake: never idle, never suspend
+  start_power_listener
 }
 
 # Run a command, but give up on it after $1 seconds (a hung Wi-Fi or download must never freeze the loop)
@@ -63,36 +57,91 @@ run_with_timeout() {
   return $status
 }
 
-# Write what the Wi-Fi looks like to the log, so a failure explains itself
+# Keep the log small: it lives on the Kindle for weeks
+trim_log() {
+  [ -f "$LOG" ] || return 0
+  size=$(wc -c <"$LOG")
+  if [ "$size" -gt "$LOG_MAX_BYTES" ]; then
+    tail -c $((LOG_MAX_BYTES / 2)) "$LOG" >"$LOG.tmp" && cat "$LOG.tmp" >"$LOG" && rm -f "$LOG.tmp"
+  fi
+}
+
+# Show a ready-made warning picture (only when the message changes); falls back to plain text
+show_warning() {
+  name=$1
+  [ "$shown_warning" = "$name" ] && return 0
+  shown_warning=$name
+  echo "Warning on screen: $name"
+  if [ -f "$DIR/warn-$name.png" ]; then
+    /usr/sbin/eips -f -g "$DIR/warn-$name.png"
+  else
+    /usr/sbin/eips -c
+    /usr/sbin/eips 2 10 "Problem: $name"
+    /usr/sbin/eips 2 12 "Open Settings > Wi-Fi"
+  fi
+  num_refresh=$FULL_DISPLAY_REFRESH_RATE # the next good picture is drawn with a full refresh
+}
+
+# Power button: log every power event (so we learn the names); leave the wall screen when POWER_EXIT=true
+start_power_listener() {
+  (
+    lipc-wait-event -m com.lab126.powerd goingToScreenSaver,outOfScreenSaver,powerButtonPressed,suspending,resuming,readyToSuspend,charging,notCharging 2>/dev/null | while read -r event; do
+      echo "$(date) power event: $event"
+      if [ "$POWER_EXIT" = true ]; then
+        echo "Power button: leaving the wall screen"
+        "$DIR/stop.sh"
+      fi
+    done
+  ) &
+  echo $! >"$DIR/listener.pid"
+}
+
 wifi_report() {
-  echo "Wi-Fi report: cmState=$(lipc-get-prop com.lab126.wifid cmState 2>&1) wireless=$(lipc-get-prop com.lab126.cmd wirelessEnable 2>&1)"
+  echo "Wi-Fi report: cmState=$(lipc-get-prop com.lab126.wifid cmState 2>&1)"
   ifconfig wlan0 2>&1 | head -3
   wpa_cli -i wlan0 status 2>&1 | head -4
 }
 
-# Get Wi-Fi back by itself. Each round tries a stronger fix; false if it never came back
+# Is the Kindle on Wi-Fi, and does the Pi answer? Sets wifi_ok / pi_ok
+check_network() {
+  wifi_ok=false
+  pi_ok=false
+  if run_with_timeout 20 "$DIR/wait-for-wifi.sh" "$WIFI_TEST_IP"; then
+    wifi_ok=true
+    pi_ok=true
+    return 0
+  fi
+  # the Pi did not answer: is the Kindle at least connected to the router?
+  if wpa_cli -i wlan0 status 2>/dev/null | grep -q "wpa_state=COMPLETED"; then
+    wifi_ok=true
+  fi
+  return 1
+}
+
+# Get Wi-Fi back by itself, gently: never off, only on / reconnect. False if it never came back
 ensure_wifi() {
-  for round in 1 2 3 4; do
-    run_with_timeout 30 "$DIR/wait-for-wifi.sh" "$WIFI_TEST_IP" && return 0
-    echo "Wi-Fi is down (round $round)"
+  check_network && return 0
+  [ "$wifi_ok" = true ] && return 1 # connected to the router: the Pi is the problem, do not touch the Wi-Fi
+  for round in 1 2 3; do
+    echo "Network is down (round $round)"
     wifi_report
     case $round in
-      1) lipc-set-prop com.lab126.cmd wirelessEnable 1 >/dev/null 2>&1 ;;                      # plain switch on
-      2) lipc-set-prop com.lab126.cmd wirelessEnable 0 >/dev/null 2>&1; sleep 5
-         lipc-set-prop com.lab126.cmd wirelessEnable 1 >/dev/null 2>&1 ;;                      # the real on/off switch
-      3) wpa_cli -i wlan0 reassociate >/dev/null 2>&1; wpa_cli -i wlan0 reconnect >/dev/null 2>&1 ;;
-      4) lipc-set-prop com.lab126.wifid enable 0 >/dev/null 2>&1; sleep 3
-         lipc-set-prop com.lab126.wifid enable 1 >/dev/null 2>&1 ;;
+      1) lipc-set-prop com.lab126.cmd wirelessEnable 1 >/dev/null 2>&1 ;;
+      2) wpa_cli -i wlan0 reassociate >/dev/null 2>&1 ;;
+      3) wpa_cli -i wlan0 reconnect >/dev/null 2>&1 ;;
     esac
-    sleep 15
+    sleep 20
+    check_network && return 0
   done
   return 1
 }
 
 refresh_dashboard() {
   echo "Refreshing dashboard"
+
   if ! ensure_wifi; then
-    echo "No Wi-Fi, trying again in ${RETRY_AFTER}s"
+    if [ "$wifi_ok" = true ]; then show_warning pi; else show_warning wifi; fi
+    echo "No network, trying again in ${RETRY_AFTER}s"
     return 1
   fi
 
@@ -101,13 +150,15 @@ refresh_dashboard() {
 
   if [ "$fetch_status" -ne 0 ]; then
     echo "Not updating screen, fetch-dashboard returned $fetch_status"
+    show_warning pi
     return 1
   fi
 
-  if [ "$num_refresh" -eq "$FULL_DISPLAY_REFRESH_RATE" ]; then
+  shown_warning=""
+  if [ "$num_refresh" -ge "$FULL_DISPLAY_REFRESH_RATE" ]; then
     num_refresh=0
 
-    # trigger a full refresh once in every 4 refreshes, to keep the screen clean
+    # trigger a full refresh once in every few refreshes, to keep the screen clean
     echo "Full screen refresh"
     /usr/sbin/eips -f -g "$DASH_PNG"
   else
@@ -116,7 +167,11 @@ refresh_dashboard() {
   fi
 
   num_refresh=$((num_refresh + 1))
-  updated=true
+}
+
+battery_percent() {
+  level=$(gasgauge-info -c 2>/dev/null)
+  echo "${level%?}"
 }
 
 log_battery_stats() {
@@ -131,55 +186,30 @@ log_battery_stats() {
   fi
 }
 
-# Set a wake timer and read it back; false if no timer could be confirmed
-set_alarm() {
-  if [ -w "$RTC" ]; then
-    [ "$(cat "$RTC")" -eq 0 ] && echo -n "$1" >"$RTC"
-    [ "$(cat "$RTC")" -ne 0 ] && return 0
-  fi
-  for alarm in /sys/class/rtc/rtc*/wakealarm; do
-    [ -w "$alarm" ] || continue
-    echo 0 >"$alarm"
-    echo "+$1" >"$alarm"
-    [ -n "$(cat "$alarm")" ] && return 0
-  done
-  return 1
-}
-
-# Stay awake until one update worked, then suspend; never suspend without a timer
-rtc_sleep() {
-  duration=$1
-
-  if [ "$DEBUG" != true ] && [ "$updated" = true ] && [ "$round_ok" = true ] && [ "$STAY_AWAKE" != true ] && set_alarm "$duration"; then
-    echo "mem" >/sys/power/state
-  else
-    # a failed round or STAY_AWAKE: no suspend (waking up is what breaks the Wi-Fi), try again soon
-    [ "$round_ok" != true ] && duration=$RETRY_AFTER
-    sleep "$duration"
-  fi
-}
-
 main_loop() {
   while true; do
+    trim_log
     log_battery_stats
+
+    percent=$(battery_percent)
+    charging=$(lipc-get-prop com.lab126.powerd isCharging 2>/dev/null)
+    if [ "$charging" != 1 ] && [ -n "$percent" ] && [ "$percent" -lt "$LOW_BATTERY_PERCENT" ] 2>/dev/null; then
+      show_warning battery
+      sleep "$RETRY_AFTER"
+      continue
+    fi
 
     next_wakeup_secs=$("$DIR/next-wakeup" --schedule="$REFRESH_SCHEDULE" --timezone="$TIMEZONE")
 
-    if [ "$next_wakeup_secs" -gt "$SLEEP_SCREEN_INTERVAL" ] && [ "$updated" = true ]; then
-      action="sleep"
-      prepare_sleep
+    if refresh_dashboard; then
+      wait_secs=$next_wakeup_secs
     else
-      action="suspend"
-      round_ok=false
-      refresh_dashboard && round_ok=true
+      wait_secs=$RETRY_AFTER
     fi
 
-    # take a bit of time before going to sleep, so this process can be aborted
-    sleep 10
-
-    echo "Going to $action, next wakeup in ${next_wakeup_secs}s"
-
-    rtc_sleep "$next_wakeup_secs"
+    case $wait_secs in '' | *[!0-9]*) wait_secs=$RETRY_AFTER ;; esac # next-wakeup failed: never spin
+    echo "Waiting ${wait_secs}s (awake, Wi-Fi stays on)"
+    sleep "$wait_secs"
   done
 }
 

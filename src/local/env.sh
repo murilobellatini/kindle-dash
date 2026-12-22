@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 
 # Export environment variables here
-export WIFI_TEST_IP=${WIFI_TEST_IP:-1.1.1.1}
+export WIFI_TEST_IP=${WIFI_TEST_IP:-192.168.178.43} # the Pi: the only thing that has to answer
 export REFRESH_SCHEDULE=${REFRESH_SCHEDULE:-"2,32 * * * *"}
 export TIMEZONE=${TIMEZONE:-"Europe/Berlin"}
 
