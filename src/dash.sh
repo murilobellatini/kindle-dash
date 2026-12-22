@@ -44,6 +44,7 @@ init() {
   echo powersave >/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
   lipc-set-prop com.lab126.powerd preventScreenSaver 1 # keeps the radio awake: never idle, never suspend
   start_power_listener
+  stop_kindle_ui
   beat
   "$DIR/watchdog.sh" &
 }
@@ -113,6 +114,37 @@ wifi_saved_log() {
 # One short line per minute while debugging: what is the Kindle doing? (reduce later)
 tick_log() {
   echo "tick $(date +%H:%M:%S) up=$(cut -d. -f1 /proc/uptime) wpa=$(wpa_cli -i wlan0 status 2>/dev/null | sed -n 's/^wpa_state=//p') power=$(run_with_timeout 5 lipc-get-prop com.lab126.powerd status 2>&1 | head -1 | cut -c1-60) app=$(run_with_timeout 5 lipc-get-prop com.lab126.appmgrd activeApp 2>&1 | head -1 | cut -c1-60) home=$(pgrep -f booklet 2>/dev/null | wc -l)"
+}
+
+# Idea 2: the Kindle sometimes forgets its Wi-Fi (0 saved networks). Put it back from the device-only file local/wifi.env.
+wifi_restore() {
+  [ -f "$DIR/local/wifi.env" ] || return 0
+  count=$(run_with_timeout 10 wpa_cli -i wlan0 list_networks 2>/dev/null | tail -n +2 | wc -l)
+  [ "$count" -eq 0 ] 2>/dev/null || return 0
+  # shellcheck disable=SC1091
+  . "$DIR/local/wifi.env"
+  [ -n "$WIFI_SSID" ] && [ -n "$WIFI_PSK" ] || return 0
+  echo "Wi-Fi restore: no saved network, adding it again"
+  id=$(run_with_timeout 10 wpa_cli -i wlan0 add_network 2>/dev/null | tail -n 1)
+  case $id in '' | *[!0-9]*) echo "Wi-Fi restore: add_network failed"; return 1 ;; esac
+  run_with_timeout 10 wpa_cli -i wlan0 set_network "$id" ssid "\"$WIFI_SSID\"" >/dev/null 2>&1
+  run_with_timeout 10 wpa_cli -i wlan0 set_network "$id" psk "\"$WIFI_PSK\"" >/dev/null 2>&1
+  run_with_timeout 10 wpa_cli -i wlan0 enable_network "$id" >/dev/null 2>&1
+  run_with_timeout 10 wpa_cli -i wlan0 select_network "$id" >/dev/null 2>&1
+  run_with_timeout 10 wpa_cli -i wlan0 save_config >/dev/null 2>&1
+  WIFI_PSK=""
+  sleep 15
+  echo "Wi-Fi restore: done, $(run_with_timeout 10 wpa_cli -i wlan0 list_networks 2>&1 | tail -n +2 | wc -l) network(s) now"
+}
+
+# Idea 1: the Kindle home screen takes the screen back and kills the loop. Stop it while the wall runs (STOP_UI=true).
+stop_kindle_ui() {
+  [ "$STOP_UI" = true ] || return 0
+  echo "Kindle UI before: $(initctl status lab126_gui 2>&1 | head -1)"
+  initctl status lab126_gui 2>/dev/null | grep -q "start/running" || return 0
+  touch "$DIR/ui.stopped"
+  stop lab126_gui >/dev/null 2>&1
+  echo "Kindle UI stopped: $(initctl status lab126_gui 2>&1 | head -1)"
 }
 
 wifi_report() {
@@ -260,6 +292,7 @@ main_loop() {
     trim_log
     log_battery_stats
     wifi_saved_log
+    wifi_restore
 
     percent=$(battery_percent)
     charging=$(lipc-get-prop com.lab126.powerd isCharging 2>/dev/null)

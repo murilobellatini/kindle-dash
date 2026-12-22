@@ -34,3 +34,8 @@ Goal: the Kindle shows the Pi's picture all day without help. Read this before t
 ## Not tried yet
 
 See the latest reply in the chat; ideas get added here once chosen.
+
+## 12-22 evening: two new tries (unproven until a day passes)
+
+- Stop the Kindle home screen (`stop lab126_gui`) while the wall runs; `stop.sh` starts it again. On when `STOP_UI=true` in the device `env.sh`.
+- Put the Wi-Fi back from the device-only `local/wifi.env` whenever the Kindle has 0 saved networks.

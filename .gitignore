@@ -3,3 +3,4 @@
 /tmp
 __pycache__/
 dash.png
+src/local/wifi.env

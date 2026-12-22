@@ -12,6 +12,7 @@ pkill -f "dash.sh" 2>/dev/null                              # also an old loop t
 pkill -f "lipc-wait-event -m com.lab126.powerd" 2>/dev/null # the power listener and its pipe
 # "quiet" = only stop the old loop (used by start.sh): do not touch the Kindle screen or you get an Application Error box
 [ "$1" = quiet ] && exit 0
+if [ -f "$DIR/ui.stopped" ]; then rm -f "$DIR/ui.stopped"; start lab126_gui >/dev/null 2>&1; fi # give the Kindle screen back
 lipc-set-prop com.lab126.powerd preventScreenSaver 0 2>/dev/null
 lipc-set-prop com.lab126.appmgrd start app://com.lab126.booklet.home 2>/dev/null
 exit 0
