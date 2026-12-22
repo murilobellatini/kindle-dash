@@ -125,7 +125,7 @@ diag_snapshot() {
     echo "dmesg:"
     dmesg 2>/dev/null | tail -n 12 | cut -c1-160
     echo "system log:"
-    grep -i "wifid\|wpa\|powerd\|crash\|oom\|watchdog\|lab126_gui\|framework" /var/log/messages 2>/dev/null | tail -n 12 | cut -c1-200
+    grep -i "wifid\|wpa\|powerd\|crash\|oom\|watchdog\|lab126_gui\|framework" /var/log/messages 2>/dev/null | grep -v "battinfo\|FRONTLIGHT\|getstatusInt" | tail -n 12 | cut -c1-200
   } >>"$DIAG" 2>&1
 }
 
