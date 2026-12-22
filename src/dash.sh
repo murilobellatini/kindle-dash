@@ -46,11 +46,29 @@ prepare_sleep() {
   num_refresh=$FULL_DISPLAY_REFRESH_RATE
 }
 
+# Run a command, but give up on it after $1 seconds (a hung Wi-Fi or download must never freeze the loop)
+run_with_timeout() {
+  limit=$1
+  shift
+  "$@" &
+  job=$!
+  (sleep "$limit"; kill "$job" 2>/dev/null) &
+  timer=$!
+  wait "$job"
+  status=$?
+  kill "$timer" 2>/dev/null
+  return $status
+}
+
 refresh_dashboard() {
   echo "Refreshing dashboard"
-  "$DIR/wait-for-wifi.sh" "$WIFI_TEST_IP"
+  lipc-set-prop com.lab126.wifid enable 1 >/dev/null 2>&1 # make sure Wi-Fi is on after a long sleep
+  if ! run_with_timeout 60 "$DIR/wait-for-wifi.sh" "$WIFI_TEST_IP"; then
+    echo "No Wi-Fi, will try again at the next wakeup"
+    return 1
+  fi
 
-  "$FETCH_DASHBOARD_CMD" "$DASH_PNG"
+  run_with_timeout 90 "$FETCH_DASHBOARD_CMD" "$DASH_PNG"
   fetch_status=$?
 
   if [ "$fetch_status" -ne 0 ]; then
