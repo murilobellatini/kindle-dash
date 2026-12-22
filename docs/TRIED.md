@@ -47,3 +47,9 @@ Goal: the Kindle shows the Pi's picture all day without help. Read this before t
 - Kindle `logs/dash.log`: cut to 500 KB; one `tick` line a minute; uploaded to the Pi every minute.
 - Kindle `logs/diag-YYYYMMDD.log`: signal, pings to router and Pi, kernel and system log tails, boot id, every 5 min; only the 2 newest days stay.
 - Pi `~/.config/kindle-wall/kindle-history/YYYYMMDD.log`: new lines of each upload; only the 2 newest days stay. Read it when the Kindle is dead.
+
+## 12-22 21:37 result of the two tries, and the real cause of the "freeze"
+
+- Home screen off: works. Wi-Fi stayed up for 1.5 h with signal -41 to -58 dBm; Pi and router answer every time; Wi-Fi restore not needed so far.
+- **The loop was never frozen. It was late.** `wait_with_remote` counted only its 20 s sleeps, but each Pi check takes about 13 s more, so every wait took about 1.6 times longer (a 1224 s wait lasted about 33 min). Each "freeze" ended just as we plugged the Kindle in. Fixed by waiting on the real clock (`date +%s`). Not on the Kindle until the next USB install.
+- Open question: why a Pi check takes 13 s (the request itself is fast from the Pi).

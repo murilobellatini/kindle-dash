@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kindle remote — mock 1</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.3 system-ui,sans-serif;background:#10151c;color:#eef2f6;display:flex;gap:24px;flex-wrap:wrap;justify-content:center;padding:16px}
+.phone{width:393px;height:667px;background:#171e27;border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:9px;position:relative;overflow:hidden}
+h1{font-size:18px;margin:0;display:flex;justify-content:space-between;align-items:center}
+.dot{font-size:13px;color:#7ee2a8}.dot.off{color:#ff8a80}
+.leave{background:#e5484d;color:#fff;border:0;border-radius:16px;padding:14px;font-size:20px;font-weight:700;display:flex;gap:10px;align-items:center;justify-content:center;cursor:pointer}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:#222c38;border:2px solid transparent;border-radius:14px;padding:9px 10px;font-size:16px;color:#eef2f6;display:flex;flex-direction:column;gap:6px;align-items:center;cursor:pointer}
+.tile .i{font-size:22px}.tile.on{border-color:#5aa9ff;background:#24384f}
+.row{display:flex;gap:10px}.row button{flex:1;background:#222c38;color:#eef2f6;border:0;border-radius:14px;padding:13px;font-size:15px;cursor:pointer}
+.auto{display:flex;justify-content:space-between;align-items:center;background:#222c38;border-radius:14px;padding:9px 14px}
+.sw{width:46px;height:26px;background:#445;border-radius:13px;position:relative;cursor:pointer}.sw:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}.sw.on{background:#3ecf8e}.sw.on:after{left:23px}
+.small{font-size:13px;color:#93a1b1}
+.kindle{margin-top:auto;background:#2b2f33;border-radius:12px;padding:8px}
+.screen{background:#e9e7df;color:#111;height:96px;border-radius:4px;padding:8px 10px;font:600 13px/1.35 Georgia,serif;overflow:hidden}
+.screen b{font-size:15px}
+.cap{font-size:12px;color:#93a1b1;margin-top:4px;text-align:center}
+.modal{position:absolute;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:24px}.modal.show{display:flex}
+.card{background:#222c38;border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:12px;width:100%}
+.card button{border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:700;cursor:pointer}
+.yes{background:#e5484d;color:#fff}.no{background:#33404f;color:#eef2f6}
+.left{display:none;flex-direction:column;gap:12px;align-items:center;justify-content:center;flex:1;text-align:center}.left.show{display:flex}
+.left .big{font-size:52px}
+.note{max-width:393px;font-size:14px;color:#c4ceda;display:flex;flex-direction:column;gap:10px}.note h2{margin:0;font-size:16px}.note li{margin:4px 0}
+.toast{position:absolute;left:16px;right:16px;bottom:16px;background:#3ecf8e;color:#06281a;border-radius:12px;padding:10px 14px;font-weight:700;opacity:0;transition:.3s}.toast.show{opacity:1}
+</style></head><body>
+<div class="phone" id="phone">
+  <h1><span>📟 Kindle wall</span><span class="dot" id="dot">● seen 12 s ago</span></h1>
+  <div id="main" style="display:flex;flex-direction:column;gap:12px;flex:1">
+    <button class="leave" id="leaveBtn">🚪 Leave the wall screen</button>
+    <div class="small" style="margin-top:-4px">Gives the Kindle its normal home screen back. No power hold.</div>
+    <div class="grid" id="grid">
+      <button class="tile on" data-v="home"><span class="i">🏠</span>Home</button>
+      <button class="tile" data-v="baby"><span class="i">👶</span>Baby</button>
+      <button class="tile" data-v="coach"><span class="i">🎧</span>Coach</button>
+      <button class="tile" data-v="photo"><span class="i">🖼️</span>Photo</button>
+    </div>
+    <div class="row"><button id="refresh">🔄 Refresh now</button><button id="restart">♻️ Restart wall</button></div>
+    <div class="auto"><span>🔁 Rotate every 30 min</span><div class="sw" id="sw"></div></div>
+    <div class="kindle"><div class="screen" id="screen"></div><div class="cap" id="cap">What the Kindle shows now</div></div>
+  </div>
+  <div class="left" id="left"><div class="big">📖</div><b>The Kindle is back to normal.</b><span class="small">To show the wall again, tap “Start wall screen” on the Kindle.</span></div>
+  <div class="modal" id="modal"><div class="card"><b style="font-size:19px">Leave the wall screen?</b><span class="small">The Kindle shows its normal home. It stops updating until you start it again.</span><button class="yes" id="yes">🚪 Yes, leave</button><button class="no" id="no">↩️ Stay</button></div></div>
+  <div class="toast" id="toast"></div>
+</div>
+<div class="note"><h2>Mock 1: phone remote for the Kindle wall</h2>
+<ul><li><b>Top priority:</b> the red button leaves the wall screen. First thing, biggest thing, one confirm.</li>
+<li>Tap a tile: the Kindle switches within 20 s. The small picture shows what it will draw.</li>
+<li>Rotate on: the Pi changes the screen by itself every 30 min.</li>
+<li>Honest limit: after leaving, you tap “Start wall screen” on the Kindle once.</li>
+<li>Backup if the Pi is down: one press of the power button leaves (to be tested on the device).</li></ul>
+<h2>Try it</h2><span>Tap the tiles, Refresh, the switch and the red button.</span></div>
+<script>
+const $=i=>document.getElementById(i),V={
+home:'<b>Mon 22 Dec</b><br>☁ 4° rain 0 mm<br>Calendar: 18:00 Dinner<br>To buy: milk, bread, diapers',
+baby:'<b>👶 Baby</b><br>Countdown: 62 days<br>Next: check-up 8 Jan<br>Packing list 3/12',
+coach:'<b>🎧 Coach card</b><br>Today: do / drop / later<br>1. Ship Kindle remote<br>2. Parla video help',
+photo:'<b>🖼️ Photo of the day</b><br><span style="font-size:40px">🌅</span><br>“Small steps, every day.”'};
+function show(v){$('screen').innerHTML=V[v];document.querySelectorAll('.tile').forEach(t=>t.classList.toggle('on',t.dataset.v===v))}
+function toast(t){$('toast').textContent=t;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),1600)}
+show('home');
+$('grid').onclick=e=>{const t=e.target.closest('.tile');if(t){show(t.dataset.v);toast('Kindle switches in about 20 s')}};
+$('refresh').onclick=()=>toast('Redrawing now…');$('restart').onclick=()=>toast('Wall restarts (screen stays on)');
+$('sw').onclick=()=>$('sw').classList.toggle('on');
+$('leaveBtn').onclick=()=>$('modal').classList.add('show');$('no').onclick=()=>$('modal').classList.remove('show');
+$('yes').onclick=()=>{$('modal').classList.remove('show');$('main').style.display='none';$('left').classList.add('show');$('dot').textContent='● left the wall';$('dot').classList.add('off')};
+</script></body></html>

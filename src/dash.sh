@@ -274,15 +274,16 @@ check_remote() {
 # Wait $1 seconds, but look at the Pi every 20 s; leave early on "refresh"
 wait_with_remote() {
   total=$1
-  waited=0
-  while [ "$waited" -lt "$total" ]; do
+  end=$(($(date +%s) + total)) # real clock: each Pi check takes ~13 s, counting only the sleeps made every wait 60% too long
+  ticks=0
+  while [ "$(date +%s)" -lt "$end" ]; do
     sleep 20
     beat
-    waited=$((waited + 20))
+    ticks=$((ticks + 1))
     check_remote && return 0
-    if [ $((waited % 60)) -eq 0 ]; then
+    if [ $((ticks % 3)) -eq 0 ]; then
       tick_log
-      [ $((waited % 300)) -eq 0 ] && diag_snapshot
+      [ $((ticks % 15)) -eq 0 ] && diag_snapshot
       push_log
     fi
   done
