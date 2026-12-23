@@ -53,3 +53,8 @@ Goal: the Kindle shows the Pi's picture all day without help. Read this before t
 - Home screen off: works. Wi-Fi stayed up for 1.5 h with signal -41 to -58 dBm; Pi and router answer every time; Wi-Fi restore not needed so far.
 - **The loop was never frozen. It was late.** `wait_with_remote` counted only its 20 s sleeps, but each Pi check takes about 13 s more, so every wait took about 1.6 times longer (a 1224 s wait lasted about 33 min). Each "freeze" ended just as we plugged the Kindle in. Fixed by waiting on the real clock (`date +%s`). Not on the Kindle until the next USB install.
 - Open question: why a Pi check takes 13 s (the request itself is fast from the Pi).
+
+## 2026-12-23 phone remote (built)
+- Phone page `/tv/wall` (same Google login as the TV remote, so Bruna can use it): switch views, Refresh, Restart, Leave, message board, shared to-do, countdown. Code: `server/wall*.py`, `wallpage.html`, `wall.js`.
+- Views: Home (unchanged), Weather, Us, To-do, Message. Pi draws a PNG per view; `serve.py` sends the chosen one. The Kindle code did not change.
+- Wait-loop fix (`8ffae00`) copied to the Kindle over USB; the Pi then sends `restart`.

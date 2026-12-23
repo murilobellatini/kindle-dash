@@ -12,6 +12,7 @@ from pathlib import Path
 
 import check_songs
 import remote
+import wallroutes
 
 PAGE = Path(__file__).with_name("tvremote.html")
 SKYLINE = Path(__file__).with_name("skyline.js")
@@ -80,7 +81,10 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:  # noqa: N802
-        if self.path in ("/", ""):
+        wall_reply = wallroutes.get(self.path)
+        if wall_reply:
+            self.reply(*wall_reply)
+        elif self.path in ("/", ""):
             self.reply(200, PAGE.read_bytes(), "text/html; charset=utf-8")
         elif self.path == "/skyline.js":
             self.reply(200, SKYLINE.read_bytes(), "text/javascript")
@@ -95,6 +99,9 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(min(size, 2000)))
         except ValueError:
             body = {}
+        if self.path == "/wall/act":
+            self.reply(200 if isinstance(body, dict) and wallroutes.act(body) else 400, b"{}")
+            return
         ok = self.path == "/api/act" and isinstance(body, dict) and act(body)
         self.reply(200 if ok else 400, b"{}")
 

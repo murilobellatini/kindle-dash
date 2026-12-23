@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Kindle wall</title>
+<meta name="description" content="Choose what the Kindle wall shows, send a message, tick the to-dos. Restart or leave the wall screen.">
+<meta name="theme-color" content="#0a1130"><meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kindle wall">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="wall/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="wall/icon.png"><link rel="manifest" href="wall/manifest.json">
+<style>
+
+:root{--bg:#070b1d;--card:#ffffff12;--line:#ffffff1f;--txt:#f4f8ff;--dim:#9aa6cf;--acc:#ffc46b;--red:#ff6b6b;--ok:#7ee2a8;--blue:#7fd1ff}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:pan-x pan-y}
+html,body{height:100%}body{background:#070b1d;color:var(--txt);font:16px/1.3 -apple-system,"Roboto","Segoe UI",sans-serif;overscroll-behavior:none}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.col{display:flex;flex-direction:column;gap:10px;align-items:center}.lab{font-size:14px;color:#c4d0ea;font-weight:600}.sm{font-size:13px;font-weight:400;color:var(--dim)}
+/* phone */
+.phone{width:100%;max-width:520px;margin:0 auto;height:100vh;height:100dvh;position:relative;overflow:hidden;background:radial-gradient(120% 60% at 50% 0,#1b2a66 0,#0a1130 55%,#070b1d);display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:10px;padding:16px 16px 8px;flex:none}
+.av{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,var(--acc),#ff9a5a);color:#2a1700;display:grid;place-items:center;font-weight:800}
+.top b{font-size:18px;flex:1}
+.pill{display:flex;gap:7px;align-items:center;background:#7ee2a81f;color:var(--ok);border:1px solid #7ee2a855;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--ok);animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.tabs{flex:1;min-height:0;position:relative}
+.tab{position:absolute;inset:0;padding:6px 16px 24px;display:none;flex-direction:column;gap:10px;overflow-y:auto;scrollbar-width:none}
+.tab.on{display:flex;animation:fade .35s ease}.tab{-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);mask-image:linear-gradient(#000 calc(100% - 18px),transparent)}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+h2{font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);font-weight:600}
+/* now tab */
+.nowc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;flex:none}
+.nowc small{display:block;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--dim)}.nowc b{font-size:18px}
+.keep{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--dim)}.nowc{flex-wrap:wrap;row-gap:8px}.keep{flex-basis:100%;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px}
+.sw{width:44px;height:26px;background:#ffffff30;border-radius:13px;position:relative;cursor:pointer;transition:.2s}.sw:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}.sw.on{background:var(--acc)}.sw.on:after{left:21px}
+.track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:2px 16px;flex:none}
+.track::-webkit-scrollbar{display:none}
+.wc{flex:none;width:min(300px,calc(100% - 56px));scroll-snap-align:center;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:9px;transition:.25s}
+.wc.on{border-color:var(--acc);box-shadow:0 0 22px #ffc46b30}
+.thumb{width:124px;height:168px;border-radius:8px;overflow:hidden;position:relative;background:#fff;align-self:center}.thumb img{width:100%;height:100%;display:block;object-fit:cover}
+.wc h3{font-size:16px;display:flex;justify-content:space-between;align-items:center}
+.tag{font-size:10px;border-radius:8px;padding:2px 7px;font-weight:700;letter-spacing:.3px}.t-ok{background:#7ee2a826;color:var(--ok)}.t-new{background:#7fd1ff26;color:var(--blue)}
+.show{background:var(--acc);color:#2a1700;border-radius:12px;padding:10px;font-weight:700;display:flex;gap:8px;justify-content:center;align-items:center}
+.wc.on .show{background:#ffffff1c;color:var(--txt)}
+.dots{display:flex;gap:6px;justify-content:center;align-items:center;flex:none}
+.dots i{width:7px;height:7px;border-radius:50%;background:#ffffff3a;transition:.25s}.dots i.on{width:20px;border-radius:4px;background:var(--acc)}
+.dots button{padding:4px 10px;border-radius:10px;background:var(--card)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}
+.acts button{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:8px;justify-content:center;align-items:center;font-size:14px}
+.leave{flex:none;margin:0 14px 8px;background:var(--red);color:#2a0707;border-radius:16px;padding:13px;font-weight:700;font-size:16px;display:flex;gap:10px;justify-content:center;align-items:center}
+/* widgets tab */
+.row{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;display:flex;gap:12px;align-items:center;flex:none}
+.row .mini{width:38px;height:52px;border-radius:5px;overflow:hidden;position:relative;background:#fff;flex:none}.row .mini img{width:100%;height:100%;object-fit:cover;display:block}
+.row div.n{flex:1}.row b{display:block;font-size:15px}.row span.d{font-size:12px;color:var(--dim)}
+.add{border:1.5px dashed #ffffff44;background:none;color:var(--dim);justify-content:center}
+/* plan tab */
+.seg{display:flex;background:#ffffff10;border-radius:12px;padding:3px;gap:3px}.seg button{flex:1;padding:8px 2px;border-radius:9px;font-size:13px;color:var(--dim)}.seg button.on{background:var(--acc);color:#2a1700;font-weight:700}
+.set{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;flex:none}.set b{font-size:15px}.set span{font-size:12px;color:var(--dim)}
+.set .line{display:flex;justify-content:space-between;align-items:center}
+textarea,input{width:100%;background:#ffffff10;border:1px solid var(--line);border-radius:12px;color:var(--txt);font:inherit;padding:10px;resize:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{background:#ffffff14;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px}.chips button.on{background:var(--acc);color:#2a1700;border-color:var(--acc)}
+.two{display:flex;gap:8px}.two button{flex:1;background:#ffffff14;border:1px solid var(--line);border-radius:12px;padding:11px;display:flex;gap:8px;justify-content:center;align-items:center;font-weight:600}.two button.pri{background:var(--acc);color:#2a1700;border:0;flex:2}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.three button{background:#ffffff14;border:1px solid var(--line);border-radius:14px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:600;font-size:15px}.three em{font-style:normal;font-size:11px;color:var(--dim);font-weight:400}
+.tk{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:15px}.tk i{width:22px;height:22px;border-radius:7px;border:2px solid #ffffff55;display:grid;place-items:center;font-style:normal;font-size:14px}.tk.d i{background:var(--acc);border-color:var(--acc);color:#2a1700}.tk.d span{text-decoration:line-through;color:var(--dim)}
+/* dock */
+.dock{flex:none;margin:0 14px 14px;background:#ffffff18;backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:24px;display:grid;grid-template-columns:repeat(3,1fr);padding:6px;position:relative}
+.dock button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;font-size:12px;color:var(--dim);position:relative;z-index:1;min-height:48px}
+.glow{transition:transform .35s}.dock button.on{color:var(--txt)}
+.glow{position:absolute;top:6px;bottom:6px;width:calc(33.33% - 4px);left:6px;background:#ffc46b26;border:1px solid #ffc46b66;border-radius:18px;transition:transform .35s cubic-bezier(.3,.9,.3,1);box-shadow:0 0 20px #ffc46b33}
+/* sheet + toast */
+.sheet{position:absolute;inset:0;background:#02061ccc;display:none;align-items:flex-end;z-index:6}.sheet.on{display:flex;animation:fade .25s}
+.sheet .c{background:#18215a;border-radius:26px 26px 0 0;padding:22px 20px 28px;width:100%;display:flex;flex-direction:column;gap:12px}
+.sheet h3{font-size:20px;display:flex;gap:10px;align-items:center}.sheet p{color:#b9c4e8;font-size:15px}
+.sheet .b{border-radius:14px;padding:15px;font-weight:700;font-size:17px;display:flex;gap:10px;justify-content:center;align-items:center}
+.go{background:var(--red);color:#2a0707}.no{background:#ffffff1c}
+#gone{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:36px;background:linear-gradient(#0a1130,#1b2a66)}#gone.on{display:flex;animation:fade .4s}#gone .b svg{width:20px;height:20px;flex:none}#gone .b{line-height:1}#gone>svg{width:56px;height:56px}#gone p{color:#b9c4e8}
+#msg{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);background:#050a1c;border:1px solid var(--line);padding:10px 18px;border-radius:20px;opacity:0;transition:.2s;font-size:14px;white-space:nowrap;z-index:7}#msg.on{opacity:1}
+
+</style></head><body>
+<div class="phone" id="phone">
+ <div class="top"><div class="av">K</div><b>Kindle wall</b><button class="pill" id="pill"><i></i><span id="seen">…</span></button></div>
+ <div class="tabs">
+  <section class="tab on" id="t-now">
+   <div class="nowc"><div><small>On the Kindle</small><b id="title">…</b></div><div class="keep" id="keepbox" style="display:none"><span id="back"></span><div class="sw" id="sw" role="switch" tabindex="0" aria-label="Keep here"></div><span>Keep</span></div></div>
+   <div class="track" id="track"></div>
+   <div class="dots"><button id="pv" aria-label="Previous"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M15 5l-7 7 7 7"/></svg></button><span id="dots" style="display:flex;gap:6px"></span><button id="nx" aria-label="Next"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M9 5l7 7-7 7"/></svg></button></div>
+   <div class="acts"><button data-act="refresh" data-say="Redrawing now"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg>Refresh now</button><button data-act="restart" data-say="Wall restarts, screen stays on"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.5 6.5a8 8 0 1 0 11 0"/></svg>Restart wall</button></div>
+  </section>
+  <section class="tab" id="t-do"><h2>Do something on the wall</h2>
+   <div class="set"><div class="line"><b>Message board</b><span id="noteState">empty</span></div>
+    <textarea id="note" rows="2" maxlength="140" placeholder="Type a note for the wall…"></textarea>
+    <div class="seg" id="from"><button class="on">From Murilo</button><button>From Bruna</button></div>
+    <div class="chips" id="nchips"><button>Dinner at 19:00</button><button>Key handover 7pm</button></div>
+    <div class="two"><button class="pri" id="nsend"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></svg>Send to wall</button><button id="nclear">Clear</button></div></div>
+   <div class="set"><div class="line"><b>To-do</b><span>updates the wall</span></div>
+    <div class="two"><input id="tdn" maxlength="60" placeholder="Add a to-do…"><button class="pri" id="tda"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</button></div>
+    <div class="seg" id="tdo"><button class="on">For Murilo</button><button>For Bruna</button></div>
+    <div id="tds"></div><div class="two"><button id="tdc">Clear done</button></div></div>
+  </section>
+  <section class="tab" id="t-setup"><h2>Views · tap to switch on or off</h2><div id="wlist" style="display:flex;flex-direction:column;gap:8px"></div>
+   <h2 style="margin-top:6px">Behaviour</h2>
+   <div class="set"><div class="line"><b>Peek returns to Home after</b></div><div class="seg" id="seg1"><button data-m="5">5 min</button><button data-m="10">10 min</button><button data-m="30">30 min</button><button data-m="0">Never</button></div></div>
+   <div class="set"><div class="line"><b>Countdown on the Us view</b></div><div class="two"><input id="cl" maxlength="30" placeholder="What (Lisbon)"><input id="cd" type="date"></div><div class="two"><button class="pri" id="cs">Save countdown</button></div></div>
+  </section>
+ </div>
+ <button class="leave" id="leave"><svg viewBox="0 0 24 24"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/></svg>Leave the wall screen</button>
+ <nav class="dock"><div class="glow" id="glow"></div>
+  <button class="on" data-t="now"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M10 18h4"/></svg>Now</button>
+  <button data-t="do"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><rect x="3" y="3" width="18" height="18" rx="5"/></svg>Do</button>
+  <button data-t="setup"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M17 13v8M13 17h8"/></svg>Setup</button>
+ </nav>
+ <div class="sheet" id="sheet"><div class="c"><h3><svg viewBox="0 0 24 24"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/></svg>Leave the wall screen?</h3><p>The Kindle goes back to its normal home screen and stops updating. To show the wall again, tap “Start wall screen” on the Kindle.</p><button class="b go" id="yes"><svg viewBox="0 0 24 24"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/></svg>Yes, leave</button><button class="b no" id="no"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Stay</button></div></div>
+ <div id="gone"><svg viewBox="0 0 24 24"><path d="M4 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4zM20 5h-6"/></svg><b style="font-size:21px">Kindle is back to normal</b><p>The wall screen has stopped. Tap “Start wall screen” on the Kindle to bring it back.</p><button class="b no" id="back2" style="padding:12px 20px;border-radius:14px;display:flex;gap:8px"><svg viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Back to the remote</button></div>
+ <div id="msg" role="status"></div>
+</div>
+<script src="wall/wall.js"></script>
+</body></html>

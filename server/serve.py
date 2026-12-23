@@ -13,6 +13,8 @@ import remote
 import check_songs
 import kindle_link
 import tvdata
+import wall
+import wallviews
 
 HOME = Path.home() / ".config" / "kindle-wall"
 HERE = Path(__file__).parent
@@ -88,6 +90,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_error(405)
             return
         if name == "kcmd":
+            wall.current()  # a peek that ran out goes back to Home and tells the Kindle
             self.send_json(kindle_link.read_command())
             return
         if name in TV_FILES:
@@ -101,7 +104,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_file((HERE if name in ("tv.html", "skyline.js") else HOME) / name, TV_FILES[name])
             return
         refresh(battery_level(self.headers.get("X-Battery")))
-        self.send_file(PICTURE, "image/png")
+        view = wall.current()["view"]
+        shown = wallviews.picture(view) if view != "home" else None
+        self.send_file(shown or PICTURE, "image/png")
 
     def do_POST(self) -> None:  # noqa: N802
         """The TV tells where it is in the show."""
