@@ -76,12 +76,17 @@ textarea,input{width:100%;background:#ffffff10;border:1px solid var(--line);bord
 #gone{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:36px;background:linear-gradient(#0a1130,#1b2a66)}#gone.on{display:flex;animation:fade .4s}#gone .b svg{width:20px;height:20px;flex:none}#gone .b{line-height:1}#gone>svg{width:56px;height:56px}#gone p{color:#b9c4e8}
 #msg{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);background:#050a1c;border:1px solid var(--line);padding:10px 18px;border-radius:20px;opacity:0;transition:.2s;font-size:14px;white-space:nowrap;z-index:7}#msg.on{opacity:1}
 
+.nowc{display:block}.nrow{display:flex;justify-content:space-between;align-items:center;gap:8px}.state{font-size:12px;border-radius:999px;padding:4px 10px;background:#7ee2a826;color:var(--ok);white-space:nowrap}.state.w{background:#ffc46b26;color:var(--acc)}
+.wait{display:none;margin-top:8px;border-top:1px solid var(--line);padding-top:8px;font-size:13px;color:var(--acc)}.wait.on{display:block}.pb{height:4px;background:#ffffff1c;border-radius:2px;margin-top:6px;overflow:hidden}.pb i{display:block;height:100%;width:0;background:var(--acc);transition:width 1s linear}
+.keep{margin-top:8px}
 </style></head><body>
 <div class="phone" id="phone">
  <div class="top"><div class="av">K</div><b>Kindle wall</b><button class="pill" id="pill"><i></i><span id="seen">…</span></button></div>
  <div class="tabs">
   <section class="tab on" id="t-now">
-   <div class="nowc"><div><small>On the Kindle</small><b id="title">…</b></div><div class="keep" id="keepbox" style="display:none"><span id="back"></span><div class="sw" id="sw" role="switch" tabindex="0" aria-label="Keep here"></div><span>Keep</span></div></div>
+   <div class="nowc"><div class="nrow"><div><small>On the Kindle</small><b id="title">…</b></div><span class="state" id="state"></span></div>
+    <div class="wait" id="wait"><span id="waitt"></span><div class="pb"><i id="pbi"></i></div></div>
+    <div class="keep" id="keepbox" style="display:none"><span id="back"></span><div class="sw" id="sw" role="switch" tabindex="0" aria-label="Go back to Home"></div></div></div>
    <div class="track" id="track"></div>
    <div class="dots"><button id="pv" aria-label="Previous"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M15 5l-7 7 7 7"/></svg></button><span id="dots" style="display:flex;gap:6px"></span><button id="nx" aria-label="Next"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M9 5l7 7-7 7"/></svg></button></div>
    <div class="acts"><button data-act="refresh" data-say="Redrawing now"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg>Refresh now</button><button data-act="restart" data-say="Wall restarts, screen stays on"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.5 6.5a8 8 0 1 0 11 0"/></svg>Restart wall</button></div>
@@ -99,7 +104,7 @@ textarea,input{width:100%;background:#ffffff10;border:1px solid var(--line);bord
   </section>
   <section class="tab" id="t-setup"><h2>Views · tap to switch on or off</h2><div id="wlist" style="display:flex;flex-direction:column;gap:8px"></div>
    <h2 style="margin-top:6px">Behaviour</h2>
-   <div class="set"><div class="line"><b>Peek returns to Home after</b></div><div class="seg" id="seg1"><button data-m="5">5 min</button><button data-m="10">10 min</button><button data-m="30">30 min</button><button data-m="0">Never</button></div></div>
+   <div class="set"><div class="line"><b>“Back to Home” waits</b></div><div class="seg" id="seg1"><button data-m="5">5 min</button><button data-m="10">10 min</button><button data-m="30">30 min</button></div></div>
    <div class="set"><div class="line"><b>Countdown on the Us view</b></div><div class="two"><input id="cl" maxlength="30" placeholder="What (Lisbon)"><input id="cd" type="date"></div><div class="two"><button class="pri" id="cs">Save countdown</button></div></div>
   </section>
  </div>

@@ -2,11 +2,13 @@
 const $ = (i) => document.getElementById(i);
 let S = null, skew = 0, prog = false, quiet = null, shown = '';
 
-async function call(body) {
+async function call(body, tell) {
+  say('Sending…', 8000);
   try {
     const r = await fetch('wall/act', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (!r.ok) { say('Not done. Try again'); return false; }
     await load();
+    if (tell !== false) say(S.waiting ? 'Sent ✓ The Kindle checks every ~20 s, then redraws' : 'Done ✓');
     return true;
   } catch (e) { say('No connection'); return false; }
 }
@@ -19,9 +21,9 @@ async function load() {
     paint();
   } catch (e) { $('seen').textContent = 'Offline'; }
 }
-function say(t) {
+function say(t, ms = 2600) {
   $('msg').textContent = t; $('msg').classList.add('on');
-  clearTimeout(quiet); quiet = setTimeout(() => $('msg').classList.remove('on'), 1800);
+  clearTimeout(quiet); quiet = setTimeout(() => $('msg').classList.remove('on'), ms);
 }
 const names = () => Object.fromEntries(S.views.map((v) => [v.id, v.name]));
 const visible = () => S.views.filter((v) => !S.hidden.includes(v.id));
@@ -29,12 +31,23 @@ const empty = (id) => S.views.find((v) => v.id === id).empty;
 const thumb = (id) => `wall/pic/${id}.png?v=${S.ck}${empty(id) ? '&example' : ''}`;
 const clock = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 
+let wasWaiting = false;
 function paint() {
   const away = S.view !== 'home';
-  $('title').textContent = names()[S.view] + (away ? ' (peek)' : '');
+  $('title').textContent = names()[S.view];
   $('keepbox').style.display = away ? 'flex' : 'none';
-  $('sw').classList.toggle('on', away && !S.until);
+  $('sw').classList.toggle('on', away && S.until > 0);
   tickBack();
+  const quietKindle = S.seen > 90;
+  $('state').className = 'state' + (S.waiting ? ' w' : '');
+  $('state').textContent = S.waiting ? 'Updating…' : quietKindle ? `Kindle quiet ${Math.round(S.seen / 60)} min` : 'Showing now ✓';
+  $('wait').classList.toggle('on', S.waiting);
+  if (S.waiting) {
+    $('waitt').textContent = S.since > 90 ? 'The Kindle is slow or off. It will update when it is back.' : `Waiting for the Kindle (${S.since} s). It checks about every 20 s, then redraws.`;
+    $('pbi').style.width = Math.min(100, (S.since / 45) * 100) + '%';
+  }
+  if (wasWaiting && !S.waiting) say('Kindle updated ✓');
+  wasWaiting = S.waiting;
   $('seen').textContent = S.seen < 90 ? `Live · ${S.seen} s` : `Quiet · ${Math.round(S.seen / 60)} min`;
   $('pill').style.opacity = S.seen < 90 ? 1 : .6;
   cards(); setup(); doTab();
@@ -42,11 +55,12 @@ function paint() {
 function tickBack() {
   if (!S || S.view === 'home') return;
   const left = Math.round(S.until - (Date.now() / 1000 + skew));
-  $('back').textContent = !S.until ? 'Stays until you change it' : left > 0 ? 'Back to Home in ' + clock(left) : 'Going back to Home…';
+  $('back').textContent = !S.until ? 'Stays here until you change it' : left > 0 ? 'Back to Home in ' + clock(left) : 'Going back to Home…';
   if (S.until && left < -3) load();
 }
 setInterval(tickBack, 1000);
-setInterval(load, 15000);
+setInterval(() => load(), 15000);
+setInterval(() => { if (S && S.waiting) load(); }, 3000);
 
 function cards() {
   const list = visible(), key = list.map((v) => v.id + v.empty).join() + S.ck;
@@ -67,8 +81,8 @@ function center(id) {
   if (!c) return;
   prog = true; c.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); setTimeout(() => (prog = false), 700);
 }
-async function pick(id, keep) {
-  if (await call({ action: 'show', view: id, keep: !!keep })) { say('Kindle switches in under a minute'); center(id); }
+async function pick(id, back) {
+  if (await call({ action: 'show', view: id, back: !!back })) center(id);
 }
 $('track').onclick = (e) => { const c = e.target.closest('.wc'); if (c && c.dataset.k !== S.view) pick(c.dataset.k); };
 const step = () => (document.querySelector('.wc') ? document.querySelector('.wc').offsetWidth + 12 : 200);
@@ -84,7 +98,7 @@ $('track').onscroll = () => {
   }, 260);
 };
 $('sw').onclick = () => pick(S.view, !$('sw').classList.contains('on'));
-document.querySelectorAll('.acts [data-act]').forEach((b) => (b.onclick = async () => { if (await call({ action: b.dataset.act })) say(b.dataset.say); }));
+document.querySelectorAll('.acts [data-act]').forEach((b) => (b.onclick = async () => { await call({ action: b.dataset.act }, false) && say(b.dataset.say); }));
 
 // leave
 const sheet = (v) => $('sheet').classList.toggle('on', v);

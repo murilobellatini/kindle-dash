@@ -1,7 +1,7 @@
 """State of the wall: which view the Kindle shows, the message, the to-dos and the settings.
 
 The phone page changes it; `serve.py` draws the picture of the chosen view.
-A peek (a view that is not Home) falls back to Home after a few minutes unless kept.
+A view stays on the Kindle until you change it; with "back to Home" on it returns after a few minutes.
 """
 import hashlib
 import json
@@ -15,7 +15,7 @@ FILE = kindle_link.HOME / "wall.json"
 LOCK = threading.RLock()
 VIEWS = ("home", "weather", "us", "todo", "note")
 NAMES = {"home": "Home", "weather": "Weather", "us": "Us", "todo": "To-do", "note": "Message"}
-PEEKS = (0, 5, 10, 30)  # minutes; 0 = stay until changed
+PEEKS = (5, 10, 30)  # minutes before "back to Home" returns
 OWNERS = ("Murilo", "Bruna")
 MAX_TODOS, MAX_TEXT = 40, 60
 DEFAULT = {"view": "home", "until": 0, "peek": 10, "hidden": [], "rev": 0,
@@ -53,13 +53,13 @@ def current() -> dict:
         return state
 
 
-def show(view: str, keep: bool = False) -> bool:
-    """Put a view on the Kindle (a peek unless `keep`); False if it is unknown or switched off."""
+def show(view: str, back: bool = False) -> bool:
+    """Put a view on the Kindle; it stays unless `back` (then Home returns after the peek minutes). False if unknown or off."""
     with LOCK:
         state = load()
         if view not in VIEWS or (view != "home" and view in state["hidden"]):
             return False
-        wait = 0 if keep or view == "home" else state["peek"] * 60
+        wait = state["peek"] * 60 if back and view != "home" else 0
         state.update(view=view, until=time.time() + wait if wait else 0)
         save(state)
     return kindle_link.send("refresh")
@@ -79,7 +79,7 @@ def set_note(text: object, sender: object) -> bool:
         state = load()
         state["note"] = {"text": text, "from": sender if sender in OWNERS else OWNERS[0], "at": time.strftime("%H:%M")}
         save(state)
-    return show("note", keep=True)
+    return show("note")
 
 
 def clear_note() -> bool:

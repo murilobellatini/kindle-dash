@@ -20,7 +20,7 @@ class WallTest(unittest.TestCase):
         kindle_link.HOME, kindle_link.COMMAND, wall.FILE = self.saved
 
     def test_a_peek_goes_back_to_home_and_asks_the_kindle_to_redraw(self) -> None:
-        self.assertTrue(wall.show("weather"))
+        self.assertTrue(wall.show("weather", back=True))
         self.assertEqual(wall.current()["view"], "weather")
         state = wall.load()
         state["until"] = time.time() - 1
@@ -29,8 +29,14 @@ class WallTest(unittest.TestCase):
         self.assertEqual(wall.current()["view"], "home")
         self.assertGreater(kindle_link.read_command()["seq"], before)
 
+    def test_a_view_stays_unless_back_to_home_is_on(self) -> None:
+        wall.show("weather")
+        self.assertEqual(wall.load()["until"], 0)
+        wall.show("weather", back=True)
+        self.assertGreater(wall.load()["until"], time.time())
+
     def test_kept_view_stays_and_unknown_or_hidden_views_are_refused(self) -> None:
-        self.assertTrue(wall.show("us", keep=True))
+        self.assertTrue(wall.show("us"))
         self.assertEqual(wall.load()["until"], 0)
         self.assertFalse(wall.show("nope"))
         wall.settings(hidden=["todo", "home"])

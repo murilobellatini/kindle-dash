@@ -55,8 +55,13 @@ def state() -> dict:
     except OSError:
         seen = 99999
     current = wall.current()
+    try:
+        waiting = kindle_link.COMMAND.stat().st_mtime > (kindle_link.HOME / "battery").stat().st_mtime
+        since = int(now - kindle_link.COMMAND.stat().st_mtime)
+    except OSError:
+        waiting, since = False, 0
     warm(wall.content_key(current))
-    return {**current, "now": now, "ck": wall.content_key(current), "seen": seen, "views": [{"id": v, "name": wall.NAMES[v], "empty": wall.is_empty(v, wall.load())} for v in wall.VIEWS]}
+    return {**current, "now": now, "waiting": waiting, "since": since, "ck": wall.content_key(current), "seen": seen, "views": [{"id": v, "name": wall.NAMES[v], "empty": wall.is_empty(v, wall.load())} for v in wall.VIEWS]}
 
 
 def picture(view: str, example: bool = False) -> Reply:
@@ -107,7 +112,7 @@ def act(body: dict) -> bool:
     if action in kindle_link.ACTIONS:
         return kindle_link.send(action)
     handlers = {
-        "show": lambda: wall.show(str(body.get("view", "")), bool(body.get("keep"))),
+        "show": lambda: wall.show(str(body.get("view", "")), bool(body.get("back"))),
         "note": lambda: wall.set_note(body.get("text"), body.get("from")),
         "note_clear": wall.clear_note,
         "todo_add": lambda: wall.change_todos("add", body.get("text"), body.get("owner")),
