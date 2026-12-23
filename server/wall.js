@@ -25,7 +25,8 @@ function say(t) {
 }
 const names = () => Object.fromEntries(S.views.map((v) => [v.id, v.name]));
 const visible = () => S.views.filter((v) => !S.hidden.includes(v.id));
-const thumb = (id) => `wall/pic/${id}.png?v=${S.rev}`;
+const empty = (id) => S.views.find((v) => v.id === id).empty;
+const thumb = (id) => `wall/pic/${id}.png?v=${S.ck}${empty(id) ? '&example' : ''}`;
 const clock = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 
 function paint() {
@@ -48,10 +49,10 @@ setInterval(tickBack, 1000);
 setInterval(load, 15000);
 
 function cards() {
-  const list = visible(), key = list.map((v) => v.id).join() + S.rev;
+  const list = visible(), key = list.map((v) => v.id + v.empty).join() + S.ck;
   if (key !== shown) {
     shown = key;
-    $('track').innerHTML = list.map((v) => `<div class="wc" data-k="${v.id}"><div class="thumb"><img loading="lazy" alt="" src="${thumb(v.id)}"></div><h3>${v.name}</h3><button class="show"></button></div>`).join('');
+    $('track').innerHTML = list.map((v) => `<div class="wc" data-k="${v.id}"><div class="thumb"><img alt="" src="${thumb(v.id)}"></div><h3>${v.name}${v.empty ? '<span class="tag t-new">EXAMPLE</span>' : ''}</h3><button class="show"></button></div>`).join('');
     $('dots').innerHTML = list.map(() => '<i></i>').join('');
   }
   document.querySelectorAll('.wc').forEach((c) => {
@@ -117,10 +118,10 @@ function doTab() {
 
 // setup
 function setup() {
-  const key = 'w' + S.hidden.join() + S.rev;
+  const key = 'w' + S.hidden.join() + S.ck;
   if ($('wlist').dataset.k !== key) {
     $('wlist').dataset.k = key;
-    $('wlist').innerHTML = S.views.filter((v) => v.id !== 'home').map((v) => `<div class="row"><div class="mini"><img loading="lazy" alt="" src="${thumb(v.id)}"></div><div class="n"><b>${v.name}</b></div><div class="sw ${S.hidden.includes(v.id) ? '' : 'on'}" data-k="${v.id}" role="switch" tabindex="0"></div></div>`).join('');
+    $('wlist').innerHTML = S.views.filter((v) => v.id !== 'home').map((v) => `<div class="row"><div class="mini"><img alt="" src="${thumb(v.id)}"></div><div class="n"><b>${v.name}</b></div><div class="sw ${S.hidden.includes(v.id) ? '' : 'on'}" data-k="${v.id}" role="switch" tabindex="0"></div></div>`).join('');
   }
   [...$('seg1').children].forEach((b) => b.classList.toggle('on', +b.dataset.m === S.peek));
   if (document.activeElement !== $('cl')) $('cl').value = S.count.label;

@@ -3,6 +3,7 @@
 The phone page changes it; `serve.py` draws the picture of the chosen view.
 A peek (a view that is not Home) falls back to Home after a few minutes unless kept.
 """
+import hashlib
 import json
 import threading
 import time
@@ -124,3 +125,14 @@ def settings(peek: object = None, hidden: object = None, count: object = None) -
             state["count"] = {"label": clean(count.get("label", ""), 30), "date": clean(count.get("date", ""), 10)}
         save(state)
     return kindle_link.send("refresh")
+
+
+def is_empty(view: str, state: dict) -> bool:
+    """True when a view has nothing of yours in it yet (the phone then shows an example)."""
+    return {"note": not state["note"]["text"], "todo": not state["todos"], "us": not state["count"]["date"]}.get(view, False)
+
+
+def content_key(state: dict) -> str:
+    """Changes only when what the pictures show changes (not when the view or the peek time does)."""
+    shown = {k: state[k] for k in ("note", "todos", "count")}
+    return hashlib.md5(json.dumps(shown, sort_keys=True).encode()).hexdigest()[:12]

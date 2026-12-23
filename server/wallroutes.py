@@ -36,6 +36,17 @@ def icon_png() -> bytes:
     return out.getvalue()
 
 
+WARM: dict = {"at": 0.0, "rev": "", "proc": None}
+
+
+def warm(rev: str) -> None:
+    """Draw all pictures in the background, once per change, so the previews are ready when the page asks."""
+    proc = WARM["proc"]
+    if (WARM["rev"] == rev and time.time() - WARM["at"] < 540) or (proc and proc.poll() is None):
+        return
+    WARM.update(rev=rev, at=time.time(), proc=subprocess.Popen([str(PYTHON), str(HERE / "wallviews.py"), "all"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+
+
 def state() -> dict:
     """What the page needs: the wall state, the views and how long ago the Kindle asked."""
     now = time.time()
@@ -43,15 +54,22 @@ def state() -> dict:
         seen = int(now - (kindle_link.HOME / "battery").stat().st_mtime)
     except OSError:
         seen = 99999
-    return {**wall.current(), "now": now, "seen": seen, "views": [{"id": v, "name": wall.NAMES[v]} for v in wall.VIEWS]}
+    current = wall.current()
+    warm(wall.content_key(current))
+    return {**current, "now": now, "ck": wall.content_key(current), "seen": seen, "views": [{"id": v, "name": wall.NAMES[v], "empty": wall.is_empty(v, wall.load())} for v in wall.VIEWS]}
 
 
-def picture(view: str) -> Reply:
+def picture(view: str, example: bool = False) -> Reply:
     """PNG of one view for the phone (Home is the wall picture itself)."""
+    state = wall.load()
+    key = f"{view}-example" if example and wall.is_empty(view, state) else view
+    ready, stamp = kindle_link.HOME / f"wall-{key}.png", kindle_link.HOME / f"wall-{key}.rev"
     if view == "home":
         path = kindle_link.HOME / "dash.png"
+    elif ready.exists() and stamp.exists() and stamp.read_text() == wall.content_key(state) and time.time() - ready.stat().st_mtime < 600:
+        path = ready  # already drawn: no need to start the browser
     else:
-        done = subprocess.run([str(PYTHON), str(HERE / "wallviews.py"), view], capture_output=True, text=True, timeout=120, check=False)
+        done = subprocess.run([str(PYTHON), str(HERE / "wallviews.py"), view, *(["example"] if example else [])], capture_output=True, text=True, timeout=120, check=False)
         path = Path(done.stdout.strip()) if done.returncode == 0 and done.stdout.strip() else None
     if not path or not path.exists():
         return 503, b"{}", "application/json"
@@ -60,7 +78,8 @@ def picture(view: str) -> Reply:
 
 def get(path: str) -> Reply | None:
     """Answer a GET under /wall, or None if the path is not ours."""
-    path = path.split("?")[0]
+    path, _, query = path.partition("?")
+    path_has_example = "example" in query
     if path in ("/wall", "/wall/"):
         return 200, (HERE / FILES[""][0]).read_bytes(), FILES[""][1]
     if not path.startswith("/wall/"):
@@ -77,7 +96,7 @@ def get(path: str) -> Reply | None:
     if name == "manifest.json":
         return 200, json.dumps(MANIFEST).encode(), "application/manifest+json"
     if name.startswith("pic/") and name.endswith(".png") and name[4:-4] in wall.VIEWS:
-        return picture(name[4:-4])
+        return picture(name[4:-4], example=path_has_example)
     return 404, b"{}", "application/json"
 
 

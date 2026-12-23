@@ -154,12 +154,25 @@ def markup(view: str, state: dict, now: dt.datetime, battery: str) -> str:
     return f"<!DOCTYPE html><html><head><meta charset='utf-8'><style>{CSS}</style></head><body>{body}</body></html>"
 
 
-def picture(view: str) -> Path | None:
-    """The PNG of a view, redrawn when the state changed or it is older than ten minutes; None if drawing fails."""
+SAMPLE = {"note": {"text": "Dinner at 19:00, back soon", "from": "Bruna", "at": "18:05"},
+          "todos": [{"t": "Pay the invoice", "o": "Murilo", "done": False}, {"t": "Book the Lisbon taxi", "o": "Bruna", "done": False},
+                    {"t": "Renew the passport", "o": "Murilo", "done": False}, {"t": "Buy gifts", "o": "Murilo", "done": True}],
+          "count": {"label": "Lisbon", "date": (dt.date.today() + dt.timedelta(days=2)).isoformat()}}
+
+
+def picture(view: str, sample: bool = False) -> Path | None:
+    """The PNG of a view, redrawn when the state changed or it is older than ten minutes; None if drawing fails.
+
+    `sample` draws it with example data (only for previews of empty views)."""
     state = wall.load()
-    out = HOME / f"wall-{view}.png"
-    stamp = HOME / f"wall-{view}.rev"
-    fresh = out.exists() and stamp.exists() and stamp.read_text() == str(state["rev"]) and dt.datetime.now().timestamp() - out.stat().st_mtime < 600
+    if sample and wall.is_empty(view, state):
+        state = {**state, **{k: v for k, v in SAMPLE.items() if k in state}}
+        view_key = f"{view}-example"
+    else:
+        view_key = view
+    out = HOME / f"wall-{view_key}.png"
+    stamp = HOME / f"wall-{view_key}.rev"
+    fresh = out.exists() and stamp.exists() and stamp.read_text() == wall.content_key(state) and dt.datetime.now().timestamp() - out.stat().st_mtime < 600
     if fresh:
         return out
     with (HOME / "wall.lock").open("w") as lock:  # the Kindle service and the phone page both draw
@@ -169,14 +182,14 @@ def picture(view: str) -> Path | None:
 
 def _draw(view: str, state: dict, out: Path, stamp: Path) -> Path | None:
     """Draw one view now (called with the file lock held)."""
-    if out.exists() and stamp.exists() and stamp.read_text() == str(state["rev"]) and dt.datetime.now().timestamp() - out.stat().st_mtime < 600:
+    if out.exists() and stamp.exists() and stamp.read_text() == wall.content_key(state) and dt.datetime.now().timestamp() - out.stat().st_mtime < 600:
         return out
     battery = (HOME / "battery").read_text() if (HOME / "battery").exists() else ""
     try:
-        draft = HOME / f"wall-{view}.draft.png"
+        draft = out.with_suffix(".draft.png")
         render.shoot(markup(view, state, dt.datetime.now(), battery), draft)
         draft.replace(out)
-        stamp.write_text(str(state["rev"]))
+        stamp.write_text(wall.content_key(state))
     except Exception as error:  # noqa: BLE001 - a failed drawing keeps the old picture
         print(f"{dt.datetime.now():%H:%M} view {view} not drawn: {error}")
         return out if out.exists() else None
@@ -186,7 +199,16 @@ def _draw(view: str, state: dict, out: Path, stamp: Path) -> Path | None:
 def main() -> None:
     """`python wallviews.py <view>`: draw one view now and print the picture's path."""
     import sys
-    path = picture(sys.argv[1]) if len(sys.argv) == 2 and sys.argv[1] in wall.VIEWS and sys.argv[1] != "home" else None
+    args = sys.argv[1:]
+    if args == ["all"]:  # warm every picture the phone page shows
+        state = wall.load()
+        for name in wall.VIEWS[1:]:
+            picture(name)
+            if wall.is_empty(name, state):
+                picture(name, sample=True)
+        return
+    ok = args and args[0] in wall.VIEWS and args[0] != "home"
+    path = picture(args[0], sample=args[1:] == ["example"]) if ok else None
     print(path or "")
     sys.exit(0 if path else 1)
 
